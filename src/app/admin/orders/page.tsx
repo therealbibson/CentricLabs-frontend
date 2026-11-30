@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/AdminShell";
+import { AdminPageHeader, OrderStatusPill } from "@/components/admin-ui";
 import { fetchAdminOrders, updateOrderStatus, type AdminOrder } from "@/lib/admin";
 import { formatNGN } from "@/lib/api";
 
@@ -12,14 +13,6 @@ const STATUSES: AdminOrder["status"][] = [
  "delivered",
  "cancelled",
 ];
-
-const STATUS_STYLE: Record<AdminOrder["status"], string> = {
- pending: "bg-mist text-slate",
- confirmed: "bg-ink text-white",
- shipped: "bg-copper text-white",
- delivered: "border border-line bg-surface text-ink",
- cancelled: "bg-mist text-slate",
-};
 
 export default function AdminOrdersPage() {
  const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -47,20 +40,24 @@ export default function AdminOrdersPage() {
  }
 
  return (
- <AdminShell title="Orders">
+ <AdminShell>
+ <AdminPageHeader
+ title="Orders"
+ subtitle="Every order from checkout — change the status as it moves from pending to delivered."
+ />
  {error && (
- <p className="mb-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
+ <p className="mb-4 mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
  {error}
  </p>
  )}
  {loading ? (
- <p className="text-slate">Loading orders…</p>
+ <p className="mt-6 text-slate">Loading orders…</p>
  ) : orders.length === 0 ? (
- <p className="rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+ <p className="mt-6 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
  No orders yet — orders placed at checkout will appear here.
  </p>
  ) : (
- <div className="space-y-4">
+ <div className="mt-6 space-y-4">
  {orders.map((o) => (
  <article key={o.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
  <div className="flex flex-wrap items-center justify-between gap-3">
@@ -73,9 +70,7 @@ export default function AdminOrdersPage() {
  </div>
  <div className="flex items-center gap-3">
  <span className="font-extrabold">{formatNGN(o.total)}</span>
- <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[o.status]}`}>
- {o.status}
- </span>
+ <OrderStatusPill status={o.status} />
  </div>
  </div>
 

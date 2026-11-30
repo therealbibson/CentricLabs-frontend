@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { adminLogin } from "@/lib/admin";
+import { AdminWordmark } from "@/components/admin-ui";
 
 export default function AdminLoginPage() {
  const router = useRouter();
@@ -25,10 +26,11 @@ export default function AdminLoginPage() {
  }
 
  return (
- <div className="mx-auto max-w-md px-4 py-16 sm:px-6">
- <div className="rounded-2xl border border-line bg-surface p-8 shadow-sm">
- <p className="font-display text-3xl font-extrabold tracking-tight">
- CentricLabs Admin
+ <div className="flex min-h-screen items-center justify-center bg-mist px-4 py-16 sm:px-6">
+ <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 shadow-sm">
+ <AdminWordmark />
+ <p className="mt-6 font-display text-3xl font-extrabold tracking-tight">
+ Admin
  </p>
  <p className="mt-2 text-sm leading-6 text-slate">
  Log in to manage products, orders, customers and quote requests.

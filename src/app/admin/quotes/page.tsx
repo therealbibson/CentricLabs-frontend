@@ -2,13 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/AdminShell";
+import { AdminPageHeader, QuoteStatusPill } from "@/components/admin-ui";
 import { fetchAdminQuotes, updateQuoteStatus, type AdminQuote } from "@/lib/admin";
-
-const STATUS_STYLE: Record<AdminQuote["status"], string> = {
- new: "bg-mist text-slate",
- contacted: "bg-copper text-white",
- done: "bg-ink text-white",
-};
 
 export default function AdminQuotesPage() {
  const [quotes, setQuotes] = useState<AdminQuote[]>([]);
@@ -35,21 +30,25 @@ export default function AdminQuotesPage() {
  }
 
  return (
- <AdminShell title="Quote requests">
+ <AdminShell>
+ <AdminPageHeader
+ title="Quote requests"
+ subtitle="Service quote requests from the Services page — mark them contacted, then done."
+ />
  {error && (
- <p className="mb-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
+ <p className="mb-4 mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
  {error}
  </p>
  )}
  {loading ? (
- <p className="text-slate">Loading quote requests…</p>
+ <p className="mt-6 text-slate">Loading quote requests…</p>
  ) : quotes.length === 0 ? (
- <p className="rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+ <p className="mt-6 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
  No quote requests yet — requests from the Services page will appear
  here.
  </p>
  ) : (
- <div className="space-y-4">
+ <div className="mt-6 space-y-4">
  {quotes.map((q) => (
  <article key={q.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
  <div className="flex flex-wrap items-center justify-between gap-3">
@@ -61,9 +60,7 @@ export default function AdminQuotesPage() {
  {new Date(q.createdAt).toLocaleString("en-NG")}
  </p>
  </div>
- <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_STYLE[q.status]}`}>
- {q.status}
- </span>
+ <QuoteStatusPill status={q.status} />
  </div>
  <p className="mt-3 text-sm leading-6">
  <strong>Service:</strong> {q.serviceId}

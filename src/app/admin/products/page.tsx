@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import AdminShell from "@/components/AdminShell";
+import { AdminPageHeader, IconPlus } from "@/components/admin-ui";
 import {
  createProduct,
  deleteProduct,
@@ -135,23 +136,29 @@ export default function AdminProductsPage() {
  "w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10";
 
  return (
- <AdminShell title="Products">
+ <AdminShell>
+ <AdminPageHeader
+ title="Products"
+ subtitle="Add, edit and price products — changes show in the shop straight away."
+ actions={
+ <button
+ type="button"
+ onClick={startAdd}
+ className="flex items-center gap-2 rounded-lg bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
+ >
+ <IconPlus />
+ Add product
+ </button>
+ }
+ />
  {error && (
- <p className="mb-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
+ <p className="mb-4 mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
  {error}
  </p>
  )}
  {notice && (
- <p className="mb-4 rounded-xl bg-mist p-4 font-semibold">{notice}</p>
+ <p className="mb-4 mt-6 rounded-xl bg-mist p-4 font-semibold">{notice}</p>
  )}
-
- <button
- type="button"
- onClick={startAdd}
- className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
- >
- + Add product
- </button>
 
  {/* Add / edit form */}
  <form

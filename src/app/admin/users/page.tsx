@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/AdminShell";
+import { AdminPageHeader } from "@/components/admin-ui";
 import { fetchAdminCustomers, type Customer } from "@/lib/admin";
 import { formatNGN } from "@/lib/api";
 
@@ -18,12 +19,11 @@ export default function AdminCustomersPage() {
  }, []);
 
  return (
- <AdminShell title="Customers">
- <p className="text-sm leading-6 text-slate">
- Customers are derived from the orders and quote requests the store
- already has — there is no separate customer registration yet. Grouped
- by phone number.
- </p>
+ <AdminShell>
+ <AdminPageHeader
+ title="Customers"
+ subtitle="Customers are derived from the orders and quote requests the store already has — there is no separate customer registration yet. Grouped by phone number."
+ />
  {error && (
  <p className="mt-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
  {error}

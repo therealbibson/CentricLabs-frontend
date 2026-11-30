@@ -24,6 +24,8 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
+      {/* Spacer so the fixed mobile bottom nav never covers the footer. */}
+      <div aria-hidden="true" className="h-16 shrink-0 sm:hidden" />
     </>
   );
 }

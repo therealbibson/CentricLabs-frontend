@@ -63,16 +63,16 @@ function ShopContent() {
         </span>
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {["All", ...categories].map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setCategory(cat)}
             aria-pressed={category === cat}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
               category === cat
-                ? "bg-ink text-white"
+                ? "bg-copper text-white"
                 : "border border-line bg-surface text-ink hover:border-ink"
             }`}
           >
@@ -83,7 +83,7 @@ function ShopContent() {
 
       {loading ? (
         <div
-          className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          className="mt-12 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4"
           aria-label="Loading products"
         >
           {Array.from({ length: 8 }).map((_, i) => (
@@ -108,7 +108,7 @@ function ShopContent() {
             {filtered.length} product{filtered.length === 1 ? "" : "s"}
             {category !== "All" ? ` · ${category}` : ""}
           </p>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((p, i) => (
               <ProductCard key={p.id} product={p} delay={Math.min(i, 7) * 40} />
             ))}

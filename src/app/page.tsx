@@ -46,15 +46,30 @@ export default function Home() {
               Phones, laptops and spares — Lagos, Nigeria
             </p>
             <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-              Tech you can trust, priced in Naira.
+              Phones, Laptops &amp; Gadgets Built for Lagos
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-7 text-slate">
-              CentricLabs supplies tested phones, laptops, spares, accessories
-              and gadgets — and builds the software, websites and mobile apps
-              that run your business.
+              Shop phones, laptops, accessories, spares and gadgets. All
+              devices are quality-tested and backed by a 1-year warranty,
+              delivered across Nigeria.
             </p>
 
-            <form onSubmit={submitSearch} className="mt-7 flex max-w-xl gap-2" role="search">
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/shop"
+                className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90"
+              >
+                Shop Now →
+              </Link>
+              <Link
+                href="/shop?category=Laptops%20%26%20Computers"
+                className="rounded-full border border-line bg-surface px-6 py-3 font-semibold hover:border-ink"
+              >
+                Explore Laptops
+              </Link>
+            </div>
+
+            <form onSubmit={submitSearch} className="mt-6 flex max-w-xl gap-2" role="search">
               <label htmlFor="hero-search" className="sr-only">
                 Search products
               </label>
@@ -63,31 +78,16 @@ export default function Home() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search for a phone, laptop, charger…"
+                placeholder="Search products, brands, spares…"
                 className="min-w-0 flex-1 rounded-full border border-line bg-surface px-5 py-3.5 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
               />
               <button
                 type="submit"
-                className="rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+                className="rounded-full bg-copper px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-copper/90"
               >
                 Search
               </button>
             </form>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/shop"
-                className="rounded-full bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90"
-              >
-                Shop all products
-              </Link>
-              <Link
-                href="/services"
-                className="rounded-full border border-line bg-surface px-6 py-3 font-semibold hover:border-ink"
-              >
-                Get a service quote
-              </Link>
-            </div>
           </div>
 
           {heroProduct && (
@@ -125,37 +125,37 @@ export default function Home() {
 
       {/* Trust — one quiet line, no boxes. */}
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-label="Why buy from CentricLabs">
-        <ul className="grid gap-x-6 gap-y-2 text-sm text-slate sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate">
           {[
             "Pay on delivery in Lagos",
             "Every device tested before sale",
             "1-year warranty on new devices",
             "Delivery nationwide, 2–5 working days",
           ].map((item) => (
-            <li key={item}>
-              <span aria-hidden="true" className="mr-2 font-bold text-copper">✓</span>
+            <li key={item} className="flex items-center gap-2">
+              <span aria-hidden="true" className="font-bold text-copper">✓</span>
               {item}
             </li>
           ))}
         </ul>
       </section>
 
-      {/* Categories — clean pills, not cards. */}
+      {/* Categories — clean pills, scrollable on mobile. */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-3xl font-extrabold tracking-tight">
-            Shop by category
+          <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+            Browse categories
           </h2>
-          <Link href="/shop" className="font-semibold text-ink hover:underline">
+          <Link href="/shop" className="shrink-0 font-semibold text-ink hover:underline">
             View all
           </Link>
         </div>
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {categories.map((cat) => (
             <Link
               key={cat}
               href={`/shop?category=${encodeURIComponent(cat)}`}
-              className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold transition hover:border-ink"
+              className="shrink-0 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold transition hover:border-ink"
             >
               {cat}{" "}
               <span className="font-normal text-slate">
@@ -168,13 +168,18 @@ export default function Home() {
 
       {/* Featured */}
       <section className="mx-auto max-w-6xl px-4 pb-4 pt-14 sm:px-6">
-        <h2 className="font-display text-3xl font-extrabold tracking-tight">
-          Featured this week
-        </h2>
+        <div className="flex items-end justify-between gap-4">
+          <h2 className="font-display text-3xl font-extrabold tracking-tight">
+            Featured Devices
+          </h2>
+          <Link href="/shop" className="shrink-0 font-semibold text-copper hover:underline">
+            View all {products.length > 0 ? `${products.length} ` : ""}products →
+          </Link>
+        </div>
         {featured.length === 0 ? (
           <p className="mt-4 text-slate">Loading products…</p>
         ) : (
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
             {featured.map((p, i) => (
               <ProductCard key={p.id} product={p} delay={i * 60} />
             ))}
@@ -196,7 +201,7 @@ export default function Home() {
           </div>
           <Link
             href="/services"
-            className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white transition hover:bg-ink/90"
+            className="rounded-full bg-copper px-5 py-2.5 font-semibold text-white transition hover:bg-copper/90"
           >
             Request a quote
           </Link>
@@ -219,6 +224,12 @@ export default function Home() {
             </Link>
           ))}
         </div>
+        <p className="mt-4 text-center text-sm text-slate">
+          Need a custom project?{" "}
+          <Link href="/services" className="font-semibold text-copper hover:underline">
+            Contact us for a quote →
+          </Link>
+        </p>
       </section>
 
       {/* Why shop with us — short columns under a small copper rule. */}

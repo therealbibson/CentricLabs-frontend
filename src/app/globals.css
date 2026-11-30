@@ -78,6 +78,16 @@ body {
   color: var(--color-ink);
 }
 
+/* Horizontally scrollable pill rows (mobile categories) — no scrollbar. */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Visible keyboard focus everywhere — 2px ink outline. */
 :focus-visible {
   outline: 2px solid var(--color-ink);

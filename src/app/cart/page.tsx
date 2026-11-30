@@ -91,7 +91,7 @@ export default function CartPage() {
         </div>
         <Link
           href="/checkout"
-          className="rounded-lg bg-ink px-8 py-3 font-semibold text-white transition hover:bg-ink/90"
+          className="rounded-full bg-copper px-8 py-3 font-semibold text-white transition hover:bg-copper/90"
         >
           Checkout
         </Link>

@@ -42,10 +42,14 @@ export default function ProductCard({
           </span>
         )}
       </Link>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-xs font-medium text-slate">{product.category}</p>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <p>
+          <span className="rounded-full bg-mist px-2.5 py-1 text-[11px] font-semibold text-slate ring-1 ring-line">
+            {product.category}
+          </span>
+        </p>
         <Link href={`/shop/${product.id}`}>
-          <h3 className="mt-1 font-display text-lg font-bold leading-snug hover:text-slate">
+          <h3 className="mt-2 font-display text-base font-bold leading-snug hover:text-slate sm:text-lg">
             {product.name}
           </h3>
         </Link>
@@ -53,7 +57,7 @@ export default function ProductCard({
           {product.description}
         </p>
         <div className="mt-3 flex flex-wrap items-baseline gap-2">
-          <span className="font-display text-xl font-extrabold">
+          <span className="font-display text-lg font-extrabold sm:text-xl">
             {formatNGN(product.price)}
           </span>
           {product.oldPrice && (
@@ -80,7 +84,7 @@ export default function ProductCard({
           type="button"
           onClick={handleAdd}
           disabled={product.stock === 0}
-          className="mt-4 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-4 rounded-full border border-copper px-4 py-2.5 text-sm font-semibold text-copper transition hover:bg-copper hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {added ? "Added to cart" : "Add to cart"}
         </button>

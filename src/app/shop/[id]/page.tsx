@@ -128,7 +128,7 @@ export default function ProductDetailPage({
               type="button"
               onClick={handleAdd}
               disabled={product.stock === 0}
-              className="rounded-lg bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-40"
+              className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 active:scale-[0.98] disabled:opacity-40"
             >
               {added ? "Added to cart" : "Add to cart"}
             </button>

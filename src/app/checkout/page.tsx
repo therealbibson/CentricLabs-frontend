@@ -128,7 +128,7 @@ export default function CheckoutPage() {
                   key={method}
                   className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-semibold transition ${
                     paymentMethod === method
-                      ? "border-ink bg-surface ring-2 ring-ink/10"
+                      ? "border-copper bg-copper/[0.04] ring-2 ring-copper/15"
                       : "border-line bg-surface hover:border-ink/50"
                   }`}
                 >
@@ -138,7 +138,7 @@ export default function CheckoutPage() {
                     value={method}
                     checked={paymentMethod === method}
                     onChange={() => setPaymentMethod(method)}
-                    className="accent-ink"
+                    className="accent-copper"
                   />
                   {method}
                 </label>
@@ -156,7 +156,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="rounded-lg bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50"
+            className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
           >
             {status === "sending" ? "Placing order…" : `Place order — ${formatNGN(total + deliveryFee)}`}
           </button>

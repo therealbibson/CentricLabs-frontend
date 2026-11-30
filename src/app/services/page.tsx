@@ -83,7 +83,7 @@ export default function ServicesPage() {
                 setServiceId(s.id);
                 document.getElementById("quote-form")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="mt-4 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+              className="mt-4 rounded-full bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
             >
               Request a quote for this service
             </button>
@@ -175,7 +175,7 @@ export default function ServicesPage() {
             <button
               type="submit"
               disabled={status === "sending"}
-              className="rounded-lg bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50 sm:col-span-2"
+              className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50 sm:col-span-2"
             >
               {status === "sending" ? "Sending…" : "Send quote request"}
             </button>

@@ -19,12 +19,17 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [codeMessage, setCodeMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function submitDetails(e: FormEvent) {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -103,18 +108,23 @@ export default function RegisterPage() {
             />
           </label>
           <label className="text-sm font-semibold">
-            Password (at least 8 characters)
+            Confirm password
             <input
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
               className={`${inputCls} mt-1`}
               required
               minLength={8}
-              placeholder="Choose a password"
+              placeholder="Type your password again"
               autoComplete="new-password"
             />
           </label>
+          {confirmPassword && password !== confirmPassword && (
+            <p className="text-sm font-semibold text-red-700">
+              Passwords do not match.
+            </p>
+          )}
           {error && (
             <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
               {error}

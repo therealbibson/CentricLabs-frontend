@@ -58,6 +58,7 @@ export interface Customer {
   totalSpent: number;
   quotes: number;
   lastSeen: string;
+  registered?: boolean;
 }
 
 async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {

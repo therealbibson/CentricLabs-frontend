@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -46,6 +47,15 @@ function CartIcon() {
   );
 }
 
+function UserIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[22px] w-[22px]" aria-hidden="true">
+      <circle cx="12" cy="8" r="3.5" />
+      <path strokeLinecap="round" d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5" />
+    </svg>
+  );
+}
+
 function SearchIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
@@ -57,6 +67,7 @@ function SearchIcon() {
 
 export default function Header() {
   const { count } = useCart();
+  const { customer, isLoggedIn } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -143,6 +154,24 @@ export default function Header() {
             </nav>
 
             <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
+              {/* Account — a real sign-in now, not a placeholder. */}
+              <Link
+                href={isLoggedIn ? "/account" : "/auth/login"}
+                aria-label={
+                  isLoggedIn
+                    ? `My account — signed in as ${customer?.name}`
+                    : "Sign in"
+                }
+                className="flex items-center gap-1.5 rounded-full p-2 text-sm font-semibold text-ink transition hover:bg-mist"
+              >
+                <UserIcon />
+                <span className="hidden md:inline">
+                  {isLoggedIn
+                    ? customer?.name.split(" ")[0] ?? "My account"
+                    : "Sign in"}
+                </span>
+              </Link>
+
               {/* Search toggle — mobile only; the full search lives in the header on desktop. */}
               <button
                 type="button"

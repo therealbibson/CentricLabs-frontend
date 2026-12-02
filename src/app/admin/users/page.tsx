@@ -22,7 +22,7 @@ export default function AdminCustomersPage() {
  <AdminShell>
  <AdminPageHeader
  title="Customers"
- subtitle="Customers are derived from the orders and quote requests the store already has — there is no separate customer registration yet. Grouped by phone number."
+ subtitle="Registered accounts first, then guests derived from orders and quote requests. Guests are grouped by phone number; a guest order or quote that matches a registered account folds into that account."
  />
  {error && (
  <p className="mt-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
@@ -51,12 +51,23 @@ export default function AdminCustomersPage() {
  </thead>
  <tbody>
  {customers.map((c) => (
- <tr key={c.phone} className="border-b border-line last:border-0">
+ <tr key={`${c.registered ? "reg" : "guest"}-${c.phone || c.email || c.name}`} className="border-b border-line last:border-0">
  <td className="px-4 py-3">
- <p className="font-semibold">{c.name}</p>
+ <p className="flex items-center gap-2 font-semibold">
+ {c.name}
+ {c.registered ? (
+ <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[11px] font-bold text-copper">
+ Account
+ </span>
+ ) : (
+ <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-bold text-slate ring-1 ring-line">
+ Guest
+ </span>
+ )}
+ </p>
  {c.email && <p className="text-xs text-slate">{c.email}</p>}
  </td>
- <td className="px-4 py-3">{c.phone}</td>
+ <td className="px-4 py-3">{c.phone || "—"}</td>
  <td className="px-4 py-3 font-semibold">{c.orders}</td>
  <td className="px-4 py-3 font-extrabold">{formatNGN(c.totalSpent)}</td>
  <td className="px-4 py-3">{c.quotes}</td>

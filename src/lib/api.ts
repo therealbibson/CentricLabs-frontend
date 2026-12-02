@@ -61,10 +61,14 @@ export async function initializePayment(
     customer: { name: string; phone: string; email: string; address: string };
     items: { id: string; qty: number }[];
   },
+  token?: string,
 ): Promise<PaymentInitResponse> {
   const res = await fetch(`${API_URL}/api/payments/${provider}/initialize`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -139,14 +143,20 @@ export function fetchServices(): Promise<Service[]> {
   return getJson<Service[]>("/api/services", FALLBACK_SERVICES);
 }
 
-export async function createOrder(body: {
-  customer: { name: string; phone: string; email?: string; address: string };
-  items: { id: string; name: string; price: number; qty: number }[];
-  paymentMethod: string;
-}): Promise<OrderResponse> {
+export async function createOrder(
+  body: {
+    customer: { name: string; phone: string; email?: string; address: string };
+    items: { id: string; name: string; price: number; qty: number }[];
+    paymentMethod: string;
+  },
+  token?: string,
+): Promise<OrderResponse> {
   const res = await fetch(`${API_URL}/api/orders`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: JSON.stringify(body),
   });
   if (!res.ok) {

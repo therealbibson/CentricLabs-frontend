@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
+import { getCustomerToken } from "@/lib/auth";
 import {
   createOrder,
   formatNGN,
@@ -25,6 +27,7 @@ function isOnline(method: string): method is "Paystack (online)" | "Flutterwave 
 
 function CheckoutContent() {
   const { items, total, clear } = useCart();
+  const { customer } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [name, setName] = useState("");
@@ -39,6 +42,19 @@ function CheckoutContent() {
   const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
   const verifyRan = useRef(false);
+  const prefilled = useRef(false);
+
+  // Signed in? Prefill the form from the account — once only, so an
+  // edit the customer makes is never overwritten. Guests see a blank
+  // form, exactly as before.
+  useEffect(() => {
+    if (customer && !prefilled.current) {
+      prefilled.current = true;
+      setName((v) => v || customer.name);
+      setEmail((v) => v || customer.email);
+      setPhone((v) => v || customer.phone || "");
+    }
+  }, [customer]);
 
   // The provider redirects back here after payment:
   // /checkout?provider=paystack|flutterwave&reference=…&transaction_id=…
@@ -106,29 +122,37 @@ function CheckoutContent() {
         const provider: PaymentProvider =
           paymentMethod === "Paystack (online)" ? "paystack" : "flutterwave";
         // The server re-prices the cart from its own catalogue — only ids
-        // and quantities are sent, never the total.
-        const init = await initializePayment(provider, {
-          customer: { name, phone, email, address },
-          items: items.map(({ product, qty }) => ({
-            id: product.id,
-            qty,
-          })),
-        });
+        // and quantities are sent, never the total. The customer token
+        // links the order to the signed-in account; guests send none.
+        const init = await initializePayment(
+          provider,
+          {
+            customer: { name, phone, email, address },
+            items: items.map(({ product, qty }) => ({
+              id: product.id,
+              qty,
+            })),
+          },
+          getCustomerToken() ?? undefined,
+        );
         // The order already exists on the server as unpaid; the cart is
         // cleared only after the provider confirms the payment on return.
         window.location.href = init.authorization_url;
         return;
       }
-      const order = await createOrder({
-        customer: { name, phone, email: email || undefined, address },
-        items: items.map(({ product, qty }) => ({
-          id: product.id,
-          name: product.name,
-          price: product.price,
-          qty,
-        })),
-        paymentMethod,
-      });
+      const order = await createOrder(
+        {
+          customer: { name, phone, email: email || undefined, address },
+          items: items.map(({ product, qty }) => ({
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            qty,
+          })),
+          paymentMethod,
+        },
+        getCustomerToken() ?? undefined,
+      );
       setOrderId(order.id);
       setStatus("done");
       clear();
@@ -203,6 +227,23 @@ function CheckoutContent() {
         {items.length} item{items.length === 1 ? "" : "s"} · {formatNGN(total)}
       </p>
       <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight">Checkout</h1>
+      {customer ? (
+        <p className="mt-2 text-sm text-slate">
+          Signed in as <span className="font-semibold text-ink">{customer.name}</span> —
+          this order will show in{" "}
+          <Link href="/account" className="font-semibold text-copper hover:underline">
+            your account
+          </Link>
+          .
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-slate">
+          <Link href="/auth/login" className="font-semibold text-copper hover:underline">
+            Sign in
+          </Link>{" "}
+          to track this order in your account — or check out as a guest below.
+        </p>
+      )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-5">
         <form onSubmit={submit} className="grid gap-4 lg:col-span-3">

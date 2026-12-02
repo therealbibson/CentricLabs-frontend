@@ -27,8 +27,51 @@ export interface OrderResponse {
   paymentMethod: string;
   paymentStatus?: "unpaid" | "paid";
   paymentReference?: string;
+  transferClaimedAt?: string;
+  transferReference?: string;
   status?: string;
   createdAt: string;
+}
+
+export interface PublicConfig {
+  bank: {
+    name: string;
+    accountNumber: string;
+    accountName: string;
+    configured: boolean;
+  };
+  payments: { paystack: boolean; flutterwave: boolean };
+  notifications: { email: boolean };
+}
+
+// Public store configuration — the bank account a transfer goes to and
+// which online providers are connected. No secrets in here by design.
+export async function fetchPublicConfig(): Promise<PublicConfig> {
+  const res = await fetch(`${API_URL}/api/config`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load store configuration");
+  return (await res.json()) as PublicConfig;
+}
+
+// Bank transfer: tell the store the money was sent. Only the reference
+// the buyer typed is sent — the order id in the URL is the lookup.
+export async function claimTransfer(
+  orderId: string,
+  body: { reference?: string },
+  token?: string,
+): Promise<OrderResponse> {
+  const res = await fetch(`${API_URL}/api/orders/${orderId}/claim-transfer`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Could not record the transfer");
+  }
+  return (await res.json()) as OrderResponse;
 }
 
 export type PaymentProvider = "paystack" | "flutterwave";
@@ -41,6 +84,9 @@ export interface PaymentInitResponse {
 
 export interface PaymentVerifyResponse {
   paid: boolean;
+  // True when the provider said the payment was abandoned/cancelled and
+  // the order was cancelled with it — no money taken, cart still saved.
+  cancelled?: boolean;
   message?: string;
   order?: {
     id: string;

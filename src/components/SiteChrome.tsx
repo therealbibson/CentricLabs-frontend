@@ -8,8 +8,7 @@ import Footer from "@/components/Footer";
 /**
  * Shop chrome (header + footer) for every route except /admin*, where
  * the admin has its own full shell (sidebar / bottom nav) and the shop
- * header would clash with it. The admin login page also lives under
- * /admin, so it gets the same treatment.
+ * header would clash with it.
  */
 export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();

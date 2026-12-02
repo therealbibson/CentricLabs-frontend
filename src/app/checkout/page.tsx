@@ -5,13 +5,17 @@ import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { getCustomerToken } from "@/lib/auth";
 import {
+  claimTransfer,
   createOrder,
+  fetchPublicConfig,
   formatNGN,
   initializePayment,
   verifyPayment,
   type PaymentProvider,
+  type PublicConfig,
 } from "@/lib/api";
 
 const PAYMENT_METHODS = [
@@ -39,10 +43,32 @@ function CheckoutContent() {
     "idle" | "sending" | "verifying" | "done" | "error"
   >("idle");
   const [orderId, setOrderId] = useState("");
+  const [orderTotal, setOrderTotal] = useState(0);
   const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
+  const [config, setConfig] = useState<PublicConfig | null>(null);
+  const [transferRef, setTransferRef] = useState("");
+  const [claiming, setClaiming] = useState(false);
+  const [transferClaimed, setTransferClaimed] = useState(false);
+  const toast = useToast();
   const verifyRan = useRef(false);
   const prefilled = useRef(false);
+
+  // Public store config — the bank account a transfer goes to. Loaded
+  // once; a failed load just means the details box falls back to the
+  // "coming soon" note instead of blocking checkout.
+  useEffect(() => {
+    void fetchPublicConfig()
+      .then(setConfig)
+      .catch(() => setConfig(null));
+  }, []);
+
+  function copy(text: string, label: string) {
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => toast.success(`${label} copied`))
+      .catch(() => toast.error("Could not copy — long-press to copy it."));
+  }
 
   // Signed in? Prefill the form from the account — once only, so an
   // edit the customer makes is never overwritten. Guests see a blank
@@ -86,20 +112,24 @@ function CheckoutContent() {
           setPhone(result.order.customer.phone);
           setPaymentMethod(result.order.paymentMethod);
           setOrderId(result.order.id);
+          setOrderTotal(result.order.total);
           setPaidOnline(true);
           setStatus("done");
+          toast.success("Payment confirmed — your order is placed.");
           clear();
         } else {
-          setError(
+          const message =
             result.message ??
-              "The payment could not be confirmed — no money was taken for this order. Please try again or choose another payment method.",
-          );
+            "The payment could not be confirmed — no money was taken for this order. Please try again or choose another payment method.";
+          setError(message);
+          toast.error(message);
           setStatus("error");
         }
       })
       .catch((err: Error) => {
         router.replace("/checkout");
         setError(err.message);
+        toast.error(err.message);
         setStatus("error");
       });
     // Run once on mount for the provider's return; the ref guards re-runs.
@@ -154,11 +184,37 @@ function CheckoutContent() {
         getCustomerToken() ?? undefined,
       );
       setOrderId(order.id);
+      setOrderTotal(order.total);
       setStatus("done");
       clear();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not place the order.");
+      const message =
+        err instanceof Error ? err.message : "Could not place the order.";
+      setError(message);
+      toast.error(message);
       setStatus("error");
+    }
+  }
+
+  // Bank transfer: the buyer tells the store the money was sent. The
+  // order stays pending until the admin marks it paid — this only
+  // records the claim.
+  async function claim() {
+    setClaiming(true);
+    try {
+      await claimTransfer(
+        orderId,
+        { reference: transferRef.trim() || undefined },
+        getCustomerToken() ?? undefined,
+      );
+      setTransferClaimed(true);
+      toast.success("Transfer noted — we will confirm it once it arrives.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not record the transfer.",
+      );
+    } finally {
+      setClaiming(false);
     }
   }
 
@@ -177,6 +233,7 @@ function CheckoutContent() {
   }
 
   if (status === "done") {
+    const bankTransfer = paymentMethod === "Bank transfer" && !paidOnline;
     return (
       <div className="mx-auto max-w-2xl animate-fade-in px-4 py-16 text-center sm:px-6">
         <h1 className="font-display text-3xl font-extrabold">Order placed</h1>
@@ -191,6 +248,96 @@ function CheckoutContent() {
             ? "Your online payment was confirmed."
             : "Keep your order reference safe."}
         </p>
+
+        {bankTransfer && (
+          <div className="mt-8 rounded-2xl border border-line bg-surface p-6 text-left shadow-sm">
+            <h2 className="font-display text-xl font-extrabold">
+              Pay by bank transfer
+            </h2>
+            {config?.bank.configured ? (
+              <>
+                <p className="mt-2 text-sm leading-6 text-slate">
+                  Transfer{" "}
+                  <span className="font-bold text-ink">
+                    {formatNGN(orderTotal)}
+                  </span>{" "}
+                  to this account, using your order reference{" "}
+                  <span className="font-mono font-semibold text-ink">
+                    {orderId}
+                  </span>{" "}
+                  as the narration so we can match it.
+                </p>
+                <dl className="mt-4 space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="font-semibold text-slate">Bank</dt>
+                    <dd className="font-bold">{config.bank.name}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="font-semibold text-slate">
+                      Account number
+                    </dt>
+                    <dd className="flex items-center gap-2">
+                      <span className="font-mono font-bold">
+                        {config.bank.accountNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copy(config.bank.accountNumber, "Account number")
+                        }
+                        className="rounded-full border border-line px-3 py-1 text-xs font-semibold transition hover:border-ink"
+                      >
+                        Copy
+                      </button>
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="font-semibold text-slate">
+                      Account name
+                    </dt>
+                    <dd className="font-bold">{config.bank.accountName}</dd>
+                  </div>
+                </dl>
+                {transferClaimed ? (
+                  <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
+                    Transfer noted — we will confirm it once the money
+                    arrives, and you will get a notification.
+                  </p>
+                ) : (
+                  <div className="mt-5">
+                    <label className="text-sm font-semibold">
+                      Your transfer reference (optional)
+                      <input
+                        value={transferRef}
+                        onChange={(e) => setTransferRef(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+                        placeholder="e.g. the narration you used"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={claiming}
+                      onClick={() => void claim()}
+                      className="mt-3 w-full rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
+                    >
+                      {claiming ? "Recording…" : "I have transferred"}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="mt-2 text-sm leading-6 text-slate">
+                Bank details are coming soon — the store will contact you
+                with the account to pay into. Keep your order reference{" "}
+                <span className="font-mono font-semibold text-ink">
+                  {orderId}
+                </span>{" "}
+                safe.
+              </p>
+            )}
+          </div>
+        )}
+
         <Link
           href="/shop"
           className="mt-8 inline-block rounded-full bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90"
@@ -302,6 +449,62 @@ function CheckoutContent() {
               no redirect.
             </p>
           </fieldset>
+
+          {paymentMethod === "Bank transfer" && (
+            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+              <h2 className="font-display font-extrabold">
+                Pay by bank transfer
+              </h2>
+              {config?.bank.configured ? (
+                <>
+                  <p className="mt-1 text-sm leading-6 text-slate">
+                    After placing your order you will transfer{" "}
+                    <span className="font-bold text-ink">
+                      {formatNGN(total + deliveryFee)}
+                    </span>{" "}
+                    to this account, using your order reference as the
+                    narration.
+                  </p>
+                  <dl className="mt-3 space-y-2 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="font-semibold text-slate">Bank</dt>
+                      <dd className="font-bold">{config.bank.name}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="font-semibold text-slate">
+                        Account number
+                      </dt>
+                      <dd className="flex items-center gap-2">
+                        <span className="font-mono font-bold">
+                          {config.bank.accountNumber}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copy(config.bank.accountNumber, "Account number")
+                          }
+                          className="rounded-full border border-line px-3 py-1 text-xs font-semibold transition hover:border-ink"
+                        >
+                          Copy
+                        </button>
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="font-semibold text-slate">
+                        Account name
+                      </dt>
+                      <dd className="font-bold">{config.bank.accountName}</dd>
+                    </div>
+                  </dl>
+                </>
+              ) : (
+                <p className="mt-1 text-sm leading-6 text-slate">
+                  Bank details are coming soon — place your order and the
+                  store will contact you with the account to pay into.
+                </p>
+              )}
+            </div>
+          )}
 
           {status === "error" && (
             <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>

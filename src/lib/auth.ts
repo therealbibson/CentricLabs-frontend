@@ -3,8 +3,9 @@
 // Customer auth API + token storage. Kept separate from lib/api.ts so
 // api.ts can import the token getter without a circular import (this
 // file defines its own API_URL — same value, same env var).
-// Token lives in localStorage; the admin token is a different key in
-// lib/admin.ts and the two logins never touch each other.
+// One token for everything: admins are customer accounts with
+// role "admin", so the customer JWT opens /admin too — there is no
+// separate admin login any more.
 
 export const CUSTOMER_TOKEN_KEY = "centriclabs-customer-token";
 
@@ -16,6 +17,8 @@ export interface Customer {
   name: string;
   email: string;
   phone?: string;
+  // "admin" unlocks /admin and admin mail; "customer" is the default.
+  role: "customer" | "admin";
   createdAt: string;
 }
 

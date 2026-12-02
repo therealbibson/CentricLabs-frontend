@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, OrderStatusPill } from "@/components/admin-ui";
-import { fetchAdminOrders, updateOrderStatus, type AdminOrder } from "@/lib/admin";
+import {
+  fetchAdminOrders,
+  markOrderPaid,
+  updateOrderStatus,
+  type AdminOrder,
+} from "@/lib/admin";
+import { useToast } from "@/context/ToastContext";
 import { formatNGN } from "@/lib/api";
 
 const STATUSES: AdminOrder["status"][] = [
@@ -19,6 +25,8 @@ export default function AdminOrdersPage() {
  const [loading, setLoading] = useState(true);
  const [error, setError] = useState("");
  const [openId, setOpenId] = useState<string | null>(null);
+ const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
+ const toast = useToast();
 
  const load = () => {
  setLoading(true);
@@ -36,6 +44,24 @@ export default function AdminOrdersPage() {
  setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
  } catch (err) {
  setError(err instanceof Error ? err.message : "Could not update order.");
+ }
+ }
+
+ // Bank transfer / pay on delivery: the money arrived, so record it.
+ // The buyer is told their payment is confirmed. Online orders never
+ // come through here — only a provider verification marks those paid.
+ async function markPaid(order: AdminOrder) {
+ setMarkingPaidId(order.id);
+ try {
+ const paid = await markOrderPaid(order.id);
+ setOrders((prev) => prev.map((o) => (o.id === order.id ? paid : o)));
+ toast.success(`Order ${order.id} marked as paid — the buyer was notified.`);
+ } catch (err) {
+ const message = err instanceof Error ? err.message : "Could not mark as paid.";
+ setError(message);
+ toast.error(message);
+ } finally {
+ setMarkingPaidId(null);
  }
  }
 
@@ -106,6 +132,14 @@ export default function AdminOrdersPage() {
  {o.paymentReference ? ` · Ref ${o.paymentReference}` : ""} ·{" "}
  {o.paymentStatus === "paid" ? "Paid" : "Unpaid"}
  </p>
+ {o.transferClaimedAt && (
+ <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 font-semibold text-amber-800">
+ The buyer says they transferred {formatNGN(o.total)} on{" "}
+ {new Date(o.transferClaimedAt).toLocaleString("en-NG")}
+ {o.transferReference ? ` (ref: ${o.transferReference})` : ""} — check
+ the bank account, then mark the order paid below.
+ </p>
+ )}
  <ul className="mt-2 space-y-1">
  {o.items.map((item) => (
  <li key={item.id}>
@@ -133,6 +167,22 @@ export default function AdminOrdersPage() {
  pending, confirmed, shipped, delivered (or cancelled)
  </span>
  </label>
+
+ {o.paymentStatus !== "paid" && o.status !== "cancelled" && (
+ <div className="mt-3">
+ <button
+ type="button"
+ disabled={markingPaidId === o.id}
+ onClick={() => void markPaid(o)}
+ className="rounded-full bg-green-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-800 disabled:opacity-50"
+ >
+ {markingPaidId === o.id ? "Marking paid…" : "Mark as paid"}
+ </button>
+ <p className="mt-1 text-xs text-slate">
+ For bank transfer and pay on delivery, once the money has arrived.
+ </p>
+ </div>
+ )}
  </article>
  ))}
  </div>

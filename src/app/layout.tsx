@@ -4,6 +4,7 @@ import "./globals.css";
 import SiteChrome from "@/components/SiteChrome";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { ToastProvider } from "@/context/ToastContext";
 
 // Type pairing — professional fonts for a business store (owner's brief):
 // Manrope is the display face for headlines and prices; Inter is the body
@@ -48,7 +49,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-mist font-sans text-ink">
         <AuthProvider>
           <CartProvider>
-            <SiteChrome>{children}</SiteChrome>
+            <ToastProvider>
+              <SiteChrome>{children}</SiteChrome>
+            </ToastProvider>
           </CartProvider>
         </AuthProvider>
       </body>

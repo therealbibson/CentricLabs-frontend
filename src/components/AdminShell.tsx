@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { clearAdminToken, getAdminToken } from "@/lib/admin";
+import { useEffect, type ReactNode } from "react";
+import { useAuth } from "@/context/AuthContext";
+import AdminBell from "@/components/AdminBell";
 import {
   AdminWordmark,
   IconBox,
@@ -23,8 +24,11 @@ const NAV = [
 ];
 
 /**
- * Guard + shell for the protected admin pages. Redirects to /admin/login
- * when there is no admin token in localStorage.
+ * Guard + shell for the protected admin pages. There is no separate
+ * admin login: the guard is the customer session (AuthContext). Not
+ * signed in -> the normal sign-in page; signed in but not an admin ->
+ * a plain "no admin access" screen (never a redirect loop); an admin
+ * customer sees the dashboard.
  *
  * Layout follows the approved admin mockups: a white sidebar on desktop
  * (wordmark, nav with a copper left bar on the active item, View store +
@@ -35,26 +39,61 @@ const NAV = [
 export default function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [ready, setReady] = useState(false);
+  const { customer, isLoggedIn, loading, logout } = useAuth();
 
   useEffect(() => {
-    if (!getAdminToken()) {
-      router.replace("/admin/login");
-      return;
+    if (!loading && !isLoggedIn) {
+      router.replace("/auth/login");
     }
-    setReady(true);
-  }, [router]);
+  }, [loading, isLoggedIn, router]);
 
   function logOut() {
-    clearAdminToken();
-    router.replace("/admin/login");
+    logout();
+    router.replace("/");
   }
 
-  if (!ready) {
+  if (loading) {
     return (
       <p className="mx-auto max-w-6xl p-10 text-slate">
-        Checking admin login…
+        Checking your account…
       </p>
+    );
+  }
+
+  if (!isLoggedIn || !customer) {
+    // Redirecting to sign-in (see the effect above).
+    return null;
+  }
+
+  if (customer.role !== "admin") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-mist px-4 py-16 sm:px-6">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
+          <p className="font-display text-2xl font-extrabold tracking-tight">
+            You do not have admin access
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate">
+            This area is for CentricLabs admins. You are signed in as{" "}
+            <span className="font-semibold text-ink">{customer.name}</span> —
+            if you should be an admin, ask an existing admin to promote
+            your account, then come back.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Link
+              href="/shop"
+              className="rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white transition hover:bg-ink/90"
+            >
+              Back to the shop
+            </Link>
+            <Link
+              href="/account"
+              className="rounded-full border border-line px-6 py-3 text-sm font-semibold transition hover:border-ink"
+            >
+              My account
+            </Link>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -65,10 +104,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-mist lg:flex">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="px-5 pb-6 pt-7">
+        <div className="flex items-start justify-between gap-2 px-5 pb-6 pt-7">
           <Link href="/admin" aria-label="CentricLabs admin dashboard">
             <AdminWordmark />
           </Link>
+          <AdminBell />
         </div>
 
         <nav className="flex-1 px-3" aria-label="Admin">
@@ -131,13 +171,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <Link href="/admin" aria-label="CentricLabs admin dashboard">
             <AdminWordmark compact />
           </Link>
-          <button
-            type="button"
-            onClick={logOut}
-            className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-slate transition hover:border-ink hover:text-ink"
-          >
-            Log out
-          </button>
+          <div className="flex items-center gap-2">
+            <AdminBell />
+            <button
+              type="button"
+              onClick={logOut}
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold text-slate transition hover:border-ink hover:text-ink"
+            >
+              Log out
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:pb-12 lg:pt-10">

@@ -1,21 +1,12 @@
 "use client";
 
 import { API_URL, type Product } from "./api";
+import { getCustomerToken } from "./auth";
 
-export const ADMIN_TOKEN_KEY = "centriclabs-admin-token";
-
-export function getAdminToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(ADMIN_TOKEN_KEY);
-}
-
-export function setAdminToken(token: string) {
-  localStorage.setItem(ADMIN_TOKEN_KEY, token);
-}
-
-export function clearAdminToken() {
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
-}
+// Admin API calls use the customer JWT — admins are customer accounts
+// with role "admin", so there is no separate admin token or admin
+// login any more. A 401 means the session expired (sign in again);
+// a 403 means the account is signed in but is not an admin.
 
 export interface AdminOrder {
   id: string;
@@ -25,6 +16,8 @@ export interface AdminOrder {
   paymentMethod: string;
   paymentStatus?: "unpaid" | "paid";
   paymentReference?: string;
+  transferClaimedAt?: string;
+  transferReference?: string;
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
   createdAt: string;
 }
@@ -51,9 +44,12 @@ export interface AdminStats {
 }
 
 export interface Customer {
+  id?: string;
   name: string;
   email?: string;
   phone: string;
+  // Registered accounts only — guests have no id or role.
+  role?: "customer" | "admin";
   orders: number;
   totalSpent: number;
   quotes: number;
@@ -62,7 +58,7 @@ export interface Customer {
 }
 
 async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getAdminToken();
+  const token = getCustomerToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -72,26 +68,16 @@ async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (res.status === 401) {
-    clearAdminToken();
-    throw new Error("Admin login required — please log in again.");
+    throw new Error("Your session expired — please sign in again.");
+  }
+  if (res.status === 403) {
+    throw new Error("You do not have admin access.");
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error ?? `Request failed (${res.status})`);
   }
   return (await res.json()) as T;
-}
-
-export async function adminLogin(password: string): Promise<string> {
-  const res = await fetch(`${API_URL}/api/admin/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  if (!res.ok) throw new Error("Wrong password — try again.");
-  const data = (await res.json()) as { token: string };
-  setAdminToken(data.token);
-  return data.token;
 }
 
 export const fetchAdminStats = () => adminFetch<AdminStats>("/api/admin/stats");
@@ -101,10 +87,31 @@ export const fetchAdminCustomers = () =>
 export const fetchAdminQuotes = () => adminFetch<AdminQuote[]>("/api/admin/quotes");
 export const fetchAdminProducts = () => adminFetch<Product[]>("/api/products");
 
+// Promote a registered customer to admin, or take it away. The server
+// refuses to remove the last admin.
+export const makeAdmin = (id: string) =>
+  adminFetch<{ id: string; role: string }>(
+    `/api/admin/customers/${id}/make-admin`,
+    { method: "POST" },
+  );
+
+export const removeAdmin = (id: string) =>
+  adminFetch<{ id: string; role: string }>(
+    `/api/admin/customers/${id}/remove-admin`,
+    { method: "POST" },
+  );
+
 export const updateOrderStatus = (id: string, status: AdminOrder["status"]) =>
   adminFetch<{ id: string; status: string }>(`/api/orders/${id}`, {
     method: "PUT",
     body: JSON.stringify({ status }),
+  });
+
+// Bank transfer / pay on delivery: the admin records that the money
+// arrived. The buyer is told their payment is confirmed.
+export const markOrderPaid = (id: string) =>
+  adminFetch<AdminOrder>(`/api/admin/orders/${id}/mark-paid`, {
+    method: "POST",
   });
 
 export const updateQuoteStatus = (id: string, status: AdminQuote["status"]) =>
@@ -124,7 +131,7 @@ export const createProduct = (body: Partial<Product>) =>
 // boundary for the FormData body. Returns the web-sized Cloudinary URL to
 // store as the product's image.
 export async function uploadProductImage(file: File): Promise<{ url: string }> {
-  const token = getAdminToken();
+  const token = getCustomerToken();
   const form = new FormData();
   form.append("image", file);
   const res = await fetch(`${API_URL}/api/admin/upload-image`, {
@@ -133,8 +140,10 @@ export async function uploadProductImage(file: File): Promise<{ url: string }> {
     body: form,
   });
   if (res.status === 401) {
-    clearAdminToken();
-    throw new Error("Admin login required — please log in again.");
+    throw new Error("Your session expired — please sign in again.");
+  }
+  if (res.status === 403) {
+    throw new Error("You do not have admin access.");
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));

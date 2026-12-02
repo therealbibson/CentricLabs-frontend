@@ -151,6 +151,16 @@ export default function Header() {
                   {item.label}
                 </Link>
               ))}
+              {/* Admins reach the dashboard from the shop header — the
+                  same sign-in as the storefront, no separate login. */}
+              {customer?.role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="border-b-2 border-transparent py-1 text-sm font-semibold text-copper hover:text-copper/80"
+                >
+                  Dashboard
+                </Link>
+              )}
             </nav>
 
             <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">

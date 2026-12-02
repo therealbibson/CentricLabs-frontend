@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader } from "@/components/admin-ui";
+import FilterSheet from "@/components/FilterSheet";
 import {
  fetchAdminCustomers,
  makeAdmin,
@@ -158,6 +159,18 @@ export default function AdminCustomersPage() {
  }
  }, [customers, query, sort, roleFilter, verifiedFilter]);
 
+ // How many sort/filter controls are off their default — shown as a
+ // badge on the mobile Filters button.
+ const activeFilterCount =
+ (sort !== "default" ? 1 : 0) +
+ (roleFilter !== "all" ? 1 : 0) +
+ (verifiedFilter !== "all" ? 1 : 0);
+ const clearFilters = () => {
+ setSort("default");
+ setRoleFilter("all");
+ setVerifiedFilter("all");
+ };
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -178,23 +191,29 @@ export default function AdminCustomersPage() {
  </p>
  ) : (
  <>
- <div className="mt-6 flex flex-wrap gap-3">
- <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">
+ <div className="mt-6 flex flex-col gap-3 md:flex-row md:flex-wrap">
+ <label className="w-full text-sm font-semibold md:min-w-0 md:flex-1 md:basis-56">
  Search
  <input
  type="search"
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search name or email…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
+ <FilterSheet
+ activeCount={activeFilterCount}
+ resultCount={visible.length}
+ resultNoun="customers"
+ onClear={clearFilters}
+ >
  <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
  Sort by
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="default">Default</option>
  <option value="name-asc">Name A–Z</option>
@@ -211,7 +230,7 @@ export default function AdminCustomersPage() {
  <select
  value={roleFilter}
  onChange={(e) => setRoleFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All roles</option>
  <option value="super_admin">Super admin</option>
@@ -224,13 +243,14 @@ export default function AdminCustomersPage() {
  <select
  value={verifiedFilter}
  onChange={(e) => setVerifiedFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All</option>
  <option value="verified">Verified</option>
  <option value="unverified">Not verified</option>
  </select>
  </label>
+ </FilterSheet>
  </div>
  {visible.length === 0 ? (
  <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">

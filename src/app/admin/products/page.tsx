@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, IconPlus } from "@/components/admin-ui";
+import FilterSheet from "@/components/FilterSheet";
 import {
  createProduct,
  deleteProduct,
@@ -259,6 +260,18 @@ export default function AdminProductsPage() {
  }
  }, [products, query, sort, categoryFilter, stockFilter]);
 
+ // How many sort/filter controls are off their default — shown as a
+ // badge on the mobile Filters button.
+ const activeFilterCount =
+ (sort !== "default" ? 1 : 0) +
+ (categoryFilter !== "All" ? 1 : 0) +
+ (stockFilter !== "all" ? 1 : 0);
+ const clearFilters = () => {
+ setSort("default");
+ setCategoryFilter("All");
+ setStockFilter("all");
+ };
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -388,23 +401,31 @@ export default function AdminProductsPage() {
  </form>
 
  {/* List */}
- <div className="mt-6 flex flex-wrap gap-3">
- <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">
+ {/* Mobile: search stays visible, sort + filters collapse behind one
+     Filters button (bottom sheet). Desktop: the same row as before. */}
+ <div className="mt-6 flex flex-col gap-3 md:flex-row md:flex-wrap">
+ <label className="w-full text-sm font-semibold md:min-w-0 md:flex-1 md:basis-56">
  Search
  <input
  type="search"
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search products…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
+ <FilterSheet
+ activeCount={activeFilterCount}
+ resultCount={visible.length}
+ resultNoun="products"
+ onClear={clearFilters}
+ >
  <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
  Sort by
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="default">Default</option>
  <option value="name-asc">Name A–Z</option>
@@ -420,7 +441,7 @@ export default function AdminProductsPage() {
  <select
  value={categoryFilter}
  onChange={(e) => setCategoryFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="All">All categories</option>
  {categories.map((c) => (
@@ -435,13 +456,14 @@ export default function AdminProductsPage() {
  <select
  value={stockFilter}
  onChange={(e) => setStockFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">In &amp; out of stock</option>
  <option value="in">In stock</option>
  <option value="out">Out of stock</option>
  </select>
  </label>
+ </FilterSheet>
  </div>
  {loading ? (
  <p className="mt-6 text-slate">Loading products…</p>

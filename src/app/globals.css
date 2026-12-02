@@ -39,6 +39,7 @@
   --animate-fade-up: fade-up 0.45s ease-out both;
   --animate-fade-in: fade-in 0.4s ease-out both;
   --animate-pop: pop 0.3s ease-out;
+  --animate-sheet-up: sheet-up 0.28s ease-out both;
 
   @keyframes fade-up {
     from {
@@ -69,6 +70,19 @@
     }
     100% {
       transform: scale(1);
+    }
+  }
+
+  /* Mobile filter bottom sheet — slides up from the bottom of the
+     phone. The reduced-motion rule below removes it entirely. */
+  @keyframes sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 }

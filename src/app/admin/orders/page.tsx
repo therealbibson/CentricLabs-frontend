@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, OrderStatusPill } from "@/components/admin-ui";
+import FilterSheet from "@/components/FilterSheet";
 import {
   fetchAdminOrders,
   markOrderPaid,
@@ -108,6 +109,20 @@ export default function AdminOrdersPage() {
  }
  }, [orders, query, sort, statusFilter, paymentFilter, methodFilter]);
 
+ // How many sort/filter controls are off their default — shown as a
+ // badge on the mobile Filters button.
+ const activeFilterCount =
+ (sort !== "date-desc" ? 1 : 0) +
+ (statusFilter !== "all" ? 1 : 0) +
+ (paymentFilter !== "all" ? 1 : 0) +
+ (methodFilter !== "all" ? 1 : 0);
+ const clearFilters = () => {
+ setSort("date-desc");
+ setStatusFilter("all");
+ setPaymentFilter("all");
+ setMethodFilter("all");
+ };
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -127,23 +142,29 @@ export default function AdminOrdersPage() {
  </p>
  ) : (
  <>
- <div className="mt-6 flex flex-wrap gap-3">
- <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">
+ <div className="mt-6 flex flex-col gap-3 md:flex-row md:flex-wrap">
+ <label className="w-full text-sm font-semibold md:min-w-0 md:flex-1 md:basis-56">
  Search
  <input
  type="search"
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search order, name, phone or email…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
+ <FilterSheet
+ activeCount={activeFilterCount}
+ resultCount={visible.length}
+ resultNoun="orders"
+ onClear={clearFilters}
+ >
  <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
  Sort by
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="date-desc">Date · newest</option>
  <option value="date-asc">Date · oldest</option>
@@ -156,7 +177,7 @@ export default function AdminOrdersPage() {
  <select
  value={statusFilter}
  onChange={(e) => setStatusFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All statuses</option>
  {STATUSES.map((s) => (
@@ -171,7 +192,7 @@ export default function AdminOrdersPage() {
  <select
  value={paymentFilter}
  onChange={(e) => setPaymentFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">Paid &amp; unpaid</option>
  <option value="paid">Paid</option>
@@ -183,7 +204,7 @@ export default function AdminOrdersPage() {
  <select
  value={methodFilter}
  onChange={(e) => setMethodFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All methods</option>
  {methods.map((m) => (
@@ -193,6 +214,7 @@ export default function AdminOrdersPage() {
  ))}
  </select>
  </label>
+ </FilterSheet>
  </div>
  {visible.length === 0 ? (
  <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">

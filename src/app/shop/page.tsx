@@ -85,7 +85,7 @@ function ShopContent() {
             type="button"
             onClick={() => setCategory(cat)}
             aria-pressed={category === cat}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`shrink-0 rounded-full px-4 py-3 text-sm font-semibold transition sm:py-2 ${
               category === cat
                 ? "bg-copper text-white"
                 : "border border-line bg-surface text-ink hover:border-ink"
@@ -96,7 +96,9 @@ function ShopContent() {
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      {/* Sort — full-width and 44px+ tall on mobile, compact inline
+          on desktop. */}
+      <div className="mt-4 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
         <label htmlFor="shop-sort" className="text-sm font-semibold">
           Sort by
         </label>
@@ -104,7 +106,7 @@ function ShopContent() {
           id="shop-sort"
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+          className="w-full rounded-full border border-line bg-surface px-4 py-3 text-sm font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 sm:w-auto sm:py-2"
         >
           <option value="featured">Featured</option>
           <option value="price-asc">Price · low to high</option>

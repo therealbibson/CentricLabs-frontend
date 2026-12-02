@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, IconPlus } from "@/components/admin-ui";
 import {
@@ -77,6 +77,10 @@ export default function AdminProductsPage() {
  const [loading, setLoading] = useState(true);
  const [error, setError] = useState("");
  const [notice, setNotice] = useState("");
+ const [query, setQuery] = useState("");
+ const [sort, setSort] = useState("default");
+ const [categoryFilter, setCategoryFilter] = useState("All");
+ const [stockFilter, setStockFilter] = useState("all");
  const [editingId, setEditingId] = useState<string | null>(null);
  const [form, setForm] = useState<FormState>(EMPTY_FORM);
  const [saving, setSaving] = useState(false);
@@ -225,6 +229,36 @@ export default function AdminProductsPage() {
  const inputCls =
  "w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10";
 
+ // Search + sort + filter, all client-side on the loaded list.
+ const visible = useMemo(() => {
+ const q = query.trim().toLowerCase();
+ const list = products.filter((p) => {
+ if (q !== "" && !p.name.toLowerCase().includes(q)) return false;
+ if (categoryFilter !== "All" && p.category !== categoryFilter) {
+ return false;
+ }
+ if (stockFilter === "in" && p.stock <= 0) return false;
+ if (stockFilter === "out" && p.stock > 0) return false;
+ return true;
+ });
+ switch (sort) {
+ case "name-asc":
+ return [...list].sort((a, b) => a.name.localeCompare(b.name));
+ case "name-desc":
+ return [...list].sort((a, b) => b.name.localeCompare(a.name));
+ case "price-asc":
+ return [...list].sort((a, b) => a.price - b.price);
+ case "price-desc":
+ return [...list].sort((a, b) => b.price - a.price);
+ case "stock-asc":
+ return [...list].sort((a, b) => a.stock - b.stock);
+ case "stock-desc":
+ return [...list].sort((a, b) => b.stock - a.stock);
+ default:
+ return list;
+ }
+ }, [products, query, sort, categoryFilter, stockFilter]);
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -354,10 +388,71 @@ export default function AdminProductsPage() {
  </form>
 
  {/* List */}
+ <div className="mt-6 flex flex-wrap gap-3">
+ <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">
+ Search
+ <input
+ type="search"
+ value={query}
+ onChange={(e) => setQuery(e.target.value)}
+ placeholder="Search products…"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+ />
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Sort by
+ <select
+ value={sort}
+ onChange={(e) => setSort(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="default">Default</option>
+ <option value="name-asc">Name A–Z</option>
+ <option value="name-desc">Name Z–A</option>
+ <option value="price-asc">Price · low to high</option>
+ <option value="price-desc">Price · high to low</option>
+ <option value="stock-asc">Stock · low to high</option>
+ <option value="stock-desc">Stock · high to low</option>
+ </select>
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Category
+ <select
+ value={categoryFilter}
+ onChange={(e) => setCategoryFilter(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="All">All categories</option>
+ {categories.map((c) => (
+ <option key={c} value={c}>
+ {c}
+ </option>
+ ))}
+ </select>
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Stock
+ <select
+ value={stockFilter}
+ onChange={(e) => setStockFilter(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="all">In &amp; out of stock</option>
+ <option value="in">In stock</option>
+ <option value="out">Out of stock</option>
+ </select>
+ </label>
+ </div>
  {loading ? (
  <p className="mt-6 text-slate">Loading products…</p>
+ ) : visible.length === 0 ? (
+ <p className="mt-6 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+ {products.length === 0
+ ? "No products yet — add your first product above."
+ : "No products match those filters — try a different search or filter."}
+ </p>
  ) : (
- <div className="mt-6 overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm">
+ <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm">
  <table className="w-full min-w-[720px] text-left text-sm">
  <thead>
  <tr className="border-b border-line bg-mist text-xs text-slate">
@@ -369,7 +464,7 @@ export default function AdminProductsPage() {
  </tr>
  </thead>
  <tbody>
- {products.map((p) => (
+ {visible.map((p) => (
  <tr key={p.id} className="border-b border-line last:border-0">
  <td className="px-4 py-3 font-semibold">{p.name}</td>
  <td className="px-4 py-3">{p.category}</td>

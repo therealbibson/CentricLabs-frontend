@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, OrderStatusPill } from "@/components/admin-ui";
 import {
@@ -26,6 +26,11 @@ export default function AdminOrdersPage() {
  const [error, setError] = useState("");
  const [openId, setOpenId] = useState<string | null>(null);
  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
+ const [query, setQuery] = useState("");
+ const [sort, setSort] = useState("date-desc");
+ const [statusFilter, setStatusFilter] = useState("all");
+ const [paymentFilter, setPaymentFilter] = useState("all");
+ const [methodFilter, setMethodFilter] = useState("all");
  const toast = useToast();
 
  const load = () => {
@@ -65,6 +70,44 @@ export default function AdminOrdersPage() {
  }
  }
 
+ // Search + sort + filter, all client-side on the loaded list.
+ const methods = useMemo(
+ () => Array.from(new Set(orders.map((o) => o.paymentMethod))).sort(),
+ [orders],
+ );
+ const visible = useMemo(() => {
+ const q = query.trim().toLowerCase();
+ const list = orders.filter((o) => {
+ if (
+ q !== "" &&
+ !o.id.toLowerCase().includes(q) &&
+ !o.customer.name.toLowerCase().includes(q) &&
+ !o.customer.phone.toLowerCase().includes(q) &&
+ !(o.customer.email ?? "").toLowerCase().includes(q)
+ ) {
+ return false;
+ }
+ if (statusFilter !== "all" && o.status !== statusFilter) return false;
+ if (paymentFilter !== "all" && o.paymentStatus !== paymentFilter) {
+ return false;
+ }
+ if (methodFilter !== "all" && o.paymentMethod !== methodFilter) {
+ return false;
+ }
+ return true;
+ });
+ switch (sort) {
+ case "date-asc":
+ return [...list].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+ case "total-desc":
+ return [...list].sort((a, b) => b.total - a.total);
+ case "total-asc":
+ return [...list].sort((a, b) => a.total - b.total);
+ default:
+ return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+ }
+ }, [orders, query, sort, statusFilter, paymentFilter, methodFilter]);
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -83,8 +126,81 @@ export default function AdminOrdersPage() {
  No orders yet — orders placed at checkout will appear here.
  </p>
  ) : (
- <div className="mt-6 space-y-4">
- {orders.map((o) => (
+ <>
+ <div className="mt-6 flex flex-wrap gap-3">
+ <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">
+ Search
+ <input
+ type="search"
+ value={query}
+ onChange={(e) => setQuery(e.target.value)}
+ placeholder="Search order, name, phone or email…"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+ />
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Sort by
+ <select
+ value={sort}
+ onChange={(e) => setSort(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="date-desc">Date · newest</option>
+ <option value="date-asc">Date · oldest</option>
+ <option value="total-desc">Total · high to low</option>
+ <option value="total-asc">Total · low to high</option>
+ </select>
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Status
+ <select
+ value={statusFilter}
+ onChange={(e) => setStatusFilter(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="all">All statuses</option>
+ {STATUSES.map((s) => (
+ <option key={s} value={s}>
+ {s}
+ </option>
+ ))}
+ </select>
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Payment
+ <select
+ value={paymentFilter}
+ onChange={(e) => setPaymentFilter(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="all">Paid &amp; unpaid</option>
+ <option value="paid">Paid</option>
+ <option value="unpaid">Unpaid</option>
+ </select>
+ </label>
+ <label className="min-w-0 flex-1 basis-40 text-sm font-semibold">
+ Method
+ <select
+ value={methodFilter}
+ onChange={(e) => setMethodFilter(e.target.value)}
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ >
+ <option value="all">All methods</option>
+ {methods.map((m) => (
+ <option key={m} value={m}>
+ {m}
+ </option>
+ ))}
+ </select>
+ </label>
+ </div>
+ {visible.length === 0 ? (
+ <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+ No orders match those filters — try a different search or filter.
+ </p>
+ ) : (
+ <div className="mt-4 space-y-4">
+ {visible.map((o) => (
  <article key={o.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
@@ -186,6 +302,8 @@ export default function AdminOrdersPage() {
  </article>
  ))}
  </div>
+ )}
+ </>
  )}
  </AdminShell>
  );

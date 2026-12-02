@@ -111,11 +111,15 @@ export default function AccountPage() {
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 font-display text-xl font-extrabold">
               {customer.name}
-              {customer.role === "admin" && (
+              {customer.role === "super_admin" ? (
+                <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-white">
+                  Super admin
+                </span>
+              ) : customer.role === "admin" ? (
                 <span className="rounded-full bg-copper/10 px-2.5 py-0.5 text-xs font-bold text-copper">
                   Admin
                 </span>
-              )}
+              ) : null}
             </p>
             <p className="mt-1 break-words text-sm text-slate">
               {customer.email}
@@ -132,7 +136,8 @@ export default function AccountPage() {
               })}
             </p>
           </div>
-          {customer.role === "admin" && (
+          {(customer.role === "admin" ||
+            customer.role === "super_admin") && (
             <Link
               href="/admin"
               className="shrink-0 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
@@ -226,9 +231,11 @@ export default function AccountPage() {
             <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
               <dt className="font-semibold text-slate">Account type</dt>
               <dd className="font-semibold">
-                {customer.role === "admin"
-                  ? "Admin — can manage the store"
-                  : "Customer"}
+                {customer.role === "super_admin"
+                  ? "Super admin — can manage the store and its admins"
+                  : customer.role === "admin"
+                    ? "Admin — can manage the store"
+                    : "Customer"}
               </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-2">

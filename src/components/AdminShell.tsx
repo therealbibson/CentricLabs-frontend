@@ -26,9 +26,10 @@ const NAV = [
 /**
  * Guard + shell for the protected admin pages. There is no separate
  * admin login: the guard is the customer session (AuthContext). Not
- * signed in -> the normal sign-in page; signed in but not an admin ->
- * a plain "no admin access" screen (never a redirect loop); an admin
- * customer sees the dashboard.
+ * signed in -> the normal sign-in page; signed in but neither an
+ * admin nor a super admin -> a plain "no admin access" screen (never
+ * a redirect loop); an admin or super admin customer sees the
+ * dashboard.
  *
  * Layout follows the approved admin mockups: a white sidebar on desktop
  * (wordmark, nav with a copper left bar on the active item, View store +
@@ -65,7 +66,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return null;
   }
 
-  if (customer.role !== "admin") {
+  if (customer.role !== "admin" && customer.role !== "super_admin") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-mist px-4 py-16 sm:px-6">
         <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center shadow-sm">
@@ -75,7 +76,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <p className="mt-2 text-sm leading-6 text-slate">
             This area is for CentricLabs admins. You are signed in as{" "}
             <span className="font-semibold text-ink">{customer.name}</span> —
-            if you should be an admin, ask an existing admin to promote
+            if you should be an admin, ask a super admin to promote
             your account, then come back.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">

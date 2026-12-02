@@ -151,9 +151,11 @@ export default function Header() {
                   {item.label}
                 </Link>
               ))}
-              {/* Admins reach the dashboard from the shop header — the
-                  same sign-in as the storefront, no separate login. */}
-              {customer?.role === "admin" && (
+              {/* Admins and super admins reach the dashboard from the
+                  shop header — the same sign-in as the storefront, no
+                  separate login. */}
+              {(customer?.role === "admin" ||
+                customer?.role === "super_admin") && (
                 <Link
                   href="/admin"
                   className="border-b-2 border-transparent py-1 text-sm font-semibold text-copper hover:text-copper/80"

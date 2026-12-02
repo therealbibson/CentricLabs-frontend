@@ -4,9 +4,11 @@ import { API_URL, type Product } from "./api";
 import { getCustomerToken } from "./auth";
 
 // Admin API calls use the customer JWT — admins are customer accounts
-// with role "admin", so there is no separate admin token or admin
-// login any more. A 401 means the session expired (sign in again);
-// a 403 means the account is signed in but is not an admin.
+// with role "admin" (super admins: "super_admin"), so there is no
+// separate admin token or admin login any more. A 401 means the
+// session expired (sign in again); a 403 means the account is signed
+// in but lacks the required role — plain admins cannot change roles,
+// only super admins can.
 
 export interface AdminOrder {
   id: string;
@@ -49,7 +51,14 @@ export interface Customer {
   email?: string;
   phone: string;
   // Registered accounts only — guests have no id or role.
-  role?: "customer" | "admin";
+  role?: "customer" | "admin" | "super_admin";
+  // Registered accounts only. Legacy accounts created before
+  // verification existed count as verified (the server sends true
+  // when the field is missing). Guests have no value.
+  emailVerified?: boolean;
+  // Registered accounts only — the date the account was created,
+  // for the Customers page sort. Guests have no value.
+  createdAt?: string;
   orders: number;
   totalSpent: number;
   quotes: number;
@@ -71,7 +80,11 @@ async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error("Your session expired — please sign in again.");
   }
   if (res.status === 403) {
-    throw new Error("You do not have admin access.");
+    // The server explains the refusal (e.g. only a super admin can
+    // change roles, or the last super admin cannot be removed) —
+    // show its words instead of a generic message.
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "You do not have access to do that.");
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -87,11 +100,18 @@ export const fetchAdminCustomers = () =>
 export const fetchAdminQuotes = () => adminFetch<AdminQuote[]>("/api/admin/quotes");
 export const fetchAdminProducts = () => adminFetch<Product[]>("/api/products");
 
-// Promote a registered customer to admin, or take it away. The server
-// refuses to remove the last admin.
+// Promote a registered customer to admin or super admin, or take it
+// away. Only a super admin can do this — the server refuses plain
+// admins with a 403, and refuses to remove the last super admin.
 export const makeAdmin = (id: string) =>
   adminFetch<{ id: string; role: string }>(
     `/api/admin/customers/${id}/make-admin`,
+    { method: "POST" },
+  );
+
+export const makeSuperAdmin = (id: string) =>
+  adminFetch<{ id: string; role: string }>(
+    `/api/admin/customers/${id}/make-super-admin`,
     { method: "POST" },
   );
 

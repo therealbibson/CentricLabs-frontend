@@ -13,6 +13,7 @@ function ShopContent() {
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState(initialCategory);
   const [query, setQuery] = useState(initialQuery);
+  const [sort, setSort] = useState("featured");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -27,14 +28,28 @@ function ShopContent() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter(
+    const list = products.filter(
       (p) =>
         (category === "All" || p.category === category) &&
         (q === "" ||
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q)),
     );
-  }, [products, category, query]);
+    switch (sort) {
+      case "price-asc":
+        return [...list].sort((a, b) => a.price - b.price);
+      case "price-desc":
+        return [...list].sort((a, b) => b.price - a.price);
+      case "name-asc":
+        return [...list].sort((a, b) => a.name.localeCompare(b.name));
+      case "newest":
+        // Products carry no created date, so "newest" is the reverse of
+        // catalogue order — products are appended as they are added.
+        return [...list].reverse();
+      default:
+        return list;
+    }
+  }, [products, category, query, sort]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -79,6 +94,24 @@ function ShopContent() {
             {cat}
           </button>
         ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label htmlFor="shop-sort" className="text-sm font-semibold">
+          Sort by
+        </label>
+        <select
+          id="shop-sort"
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+        >
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price · low to high</option>
+          <option value="price-desc">Price · high to low</option>
+          <option value="name-asc">Name A–Z</option>
+          <option value="newest">Newest</option>
+        </select>
       </div>
 
       {loading ? (

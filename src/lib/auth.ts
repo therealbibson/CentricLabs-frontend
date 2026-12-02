@@ -17,8 +17,9 @@ export interface Customer {
   name: string;
   email: string;
   phone?: string;
-  // "admin" unlocks /admin and admin mail; "customer" is the default.
-  role: "customer" | "admin";
+  // "admin" unlocks /admin and admin mail; "super_admin" unlocks all
+  // of that plus adding and removing admins; "customer" is the default.
+  role: "customer" | "admin" | "super_admin";
   // False until the signup code is entered (verifyEmail). Accounts
   // created before verification existed count as verified.
   emailVerified?: boolean;

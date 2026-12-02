@@ -280,15 +280,15 @@ export default function AdminCustomersPage() {
  <td className="px-4 py-3">
  {c.registered ? (
  c.role === "super_admin" ? (
- <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white">
+ <span className="whitespace-nowrap rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white">
  Super admin
  </span>
  ) : c.role === "admin" ? (
- <span className="rounded-full bg-copper/10 px-2.5 py-1 text-[11px] font-bold text-copper">
+ <span className="whitespace-nowrap rounded-full bg-copper/10 px-2.5 py-1 text-[11px] font-bold text-copper">
  Admin
  </span>
  ) : (
- <span className="rounded-full bg-mist px-2.5 py-1 text-[11px] font-bold text-slate ring-1 ring-line">
+ <span className="whitespace-nowrap rounded-full bg-mist px-2.5 py-1 text-[11px] font-bold text-slate ring-1 ring-line">
  Customer
  </span>
  )
@@ -299,11 +299,11 @@ export default function AdminCustomersPage() {
  <td className="px-4 py-3">
  {c.registered ? (
  c.emailVerified ? (
- <span className="inline-block rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-800">
+ <span className="inline-block whitespace-nowrap rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-800">
  Verified
  </span>
  ) : (
- <span className="inline-block rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+ <span className="inline-block whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">
  Not verified
  </span>
  )

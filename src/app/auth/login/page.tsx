@@ -113,7 +113,7 @@ export default function LoginPage() {
         <VerificationCodeForm
           email={email.trim()}
           purpose="signup"
-          intro="We sent a 6-digit code to your email — enter it below to verify your account."
+          intro="We just sent a fresh 6-digit code to your email — enter it below to verify your account."
           submitLabel="Verify and sign in"
           onSubmit={submitCode}
         />

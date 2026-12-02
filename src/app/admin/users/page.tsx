@@ -14,6 +14,28 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { formatNGN } from "@/lib/api";
 
+// Same phone normalisation as the backend (components/admin.js):
+// spaces/dashes stripped, a leading 234 country code becomes 0.
+function normalizePhone(phone?: string | null): string {
+  if (!phone) return "";
+  const digits = phone.replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("234") && digits.length > 10)
+    return "0" + digits.slice(3);
+  return digits;
+}
+
+// One stable identity per row: registered id first, then email, then
+// phone. Used both to dedupe the list and as the React row key, so a
+// registered account and a guest sharing a phone never collide.
+function rowKey(c: Customer): string {
+  if (c.registered && c.id) return `reg-${c.id}`;
+  if (c.email) return `guest-email-${c.email.toLowerCase()}`;
+  const phone = normalizePhone(c.phone);
+  if (phone) return `guest-phone-${phone}`;
+  return `guest-${c.name}`;
+}
+
 export default function AdminCustomersPage() {
  const [customers, setCustomers] = useState<Customer[]>([]);
  const [loading, setLoading] = useState(true);
@@ -24,9 +46,9 @@ export default function AdminCustomersPage() {
  const [roleFilter, setRoleFilter] = useState("all");
  const [verifiedFilter, setVerifiedFilter] = useState("all");
  const toast = useToast();
- // Only a super admin can change anyone's role — the buttons below
- // are rendered for super admins only. The server enforces this
- // regardless (a plain admin gets a 403); hiding the buttons is
+ // Only a super admin can change anyone's role — the role dropdown
+ // below is rendered for super admins only. The server enforces this
+ // regardless (a plain admin gets a 403); hiding the control is
  // cosmetic, so a plain admin never sees an action they cannot use.
  const { customer: me } = useAuth();
  const isSuperAdmin = me?.role === "super_admin";
@@ -100,29 +122,39 @@ export default function AdminCustomersPage() {
  }
  return true;
  });
+ // Safety net: drop any duplicate rows (same account, or same guest
+ // email/phone) so a person never shows twice even if the backend
+ // ever returns one again.
+ const seen = new Set<string>();
+ const deduped = list.filter((c) => {
+ const key = rowKey(c);
+ if (seen.has(key)) return false;
+ seen.add(key);
+ return true;
+ });
  switch (sort) {
  case "name-asc":
- return [...list].sort((a, b) => a.name.localeCompare(b.name));
+ return [...deduped].sort((a, b) => a.name.localeCompare(b.name));
  case "name-desc":
- return [...list].sort((a, b) => b.name.localeCompare(a.name));
+ return [...deduped].sort((a, b) => b.name.localeCompare(a.name));
  case "email-asc":
- return [...list].sort((a, b) =>
+ return [...deduped].sort((a, b) =>
  (a.email ?? "").localeCompare(b.email ?? ""),
  );
  case "joined-desc":
- return [...list].sort((a, b) =>
+ return [...deduped].sort((a, b) =>
  (b.createdAt ?? b.lastSeen).localeCompare(a.createdAt ?? a.lastSeen),
  );
  case "joined-asc":
- return [...list].sort((a, b) =>
+ return [...deduped].sort((a, b) =>
  (a.createdAt ?? a.lastSeen).localeCompare(b.createdAt ?? b.lastSeen),
  );
  case "spent-desc":
- return [...list].sort((a, b) => b.totalSpent - a.totalSpent);
+ return [...deduped].sort((a, b) => b.totalSpent - a.totalSpent);
  case "spent-asc":
- return [...list].sort((a, b) => a.totalSpent - b.totalSpent);
+ return [...deduped].sort((a, b) => a.totalSpent - b.totalSpent);
  default:
- return list;
+ return deduped;
  }
  }, [customers, query, sort, roleFilter, verifiedFilter]);
 
@@ -130,7 +162,7 @@ export default function AdminCustomersPage() {
  <AdminShell>
  <AdminPageHeader
  title="Customers"
- subtitle="Registered accounts first, then guests derived from orders and quote requests. Guests are grouped by phone number; a guest order or quote that matches a registered account folds into that account. Only a super admin can change anyone's role — super admins manage admins here, plain admins can only look."
+ subtitle="Registered accounts first, then guests derived from orders and quote requests. Guests are grouped by phone or email; a guest order or quote that matches a registered account folds into that account. Only a super admin can change anyone's role — super admins manage admins here, plain admins can only look."
  />
  {error && (
  <p className="mt-4 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
@@ -217,12 +249,12 @@ export default function AdminCustomersPage() {
  <th className="px-4 py-3 font-semibold">Last seen</th>
  <th className="px-4 py-3 font-semibold">Role</th>
  <th className="px-4 py-3 font-semibold">Verified</th>
- <th className="px-4 py-3 font-semibold">Admin</th>
+ <th className="px-4 py-3 font-semibold">Change role</th>
  </tr>
  </thead>
  <tbody>
  {visible.map((c) => (
- <tr key={`${c.registered ? "reg" : "guest"}-${c.phone || c.email || c.name}`} className="border-b border-line last:border-0">
+ <tr key={rowKey(c)} className="border-b border-line last:border-0">
  <td className="px-4 py-3">
  <p className="flex items-center gap-2 font-semibold">
  {c.name}
@@ -281,47 +313,22 @@ export default function AdminCustomersPage() {
  </td>
  <td className="px-4 py-3">
  {c.registered && c.id && isSuperAdmin ? (
- <span className="flex flex-wrap gap-2">
- {c.role !== "super_admin" && (
- <button
- type="button"
+ <select
+ value={c.role ?? "customer"}
  disabled={busyId === c.id}
- onClick={() =>
+ aria-label={`Change role for ${c.name}`}
+ onChange={(e) =>
  void changeRole(
  c,
- c.role === "admin" ? "super_admin" : "admin",
+ e.target.value as "admin" | "super_admin" | "customer",
  )
  }
- className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50"
+ className="rounded-lg border border-line bg-surface px-2 py-1.5 text-xs font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:opacity-50"
  >
- {busyId === c.id
- ? "Working…"
- : c.role === "admin"
- ? "Make super admin"
- : "Make admin"}
- </button>
- )}
- {c.role === "customer" && (
- <button
- type="button"
- disabled={busyId === c.id}
- onClick={() => void changeRole(c, "super_admin")}
- className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold transition hover:border-ink disabled:opacity-50"
- >
- {busyId === c.id ? "Working…" : "Make super admin"}
- </button>
- )}
- {c.role !== "customer" && (
- <button
- type="button"
- disabled={busyId === c.id}
- onClick={() => void changeRole(c, "customer")}
- className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold transition hover:border-ink disabled:opacity-50"
- >
- {busyId === c.id ? "Working…" : "Remove admin"}
- </button>
- )}
- </span>
+ <option value="customer">Customer</option>
+ <option value="admin">Admin</option>
+ <option value="super_admin">Super admin</option>
+ </select>
  ) : (
  "—"
  )}

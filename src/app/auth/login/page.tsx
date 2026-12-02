@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { errorCode } from "@/lib/auth";
+import PasswordInput from "@/components/PasswordInput";
 import VerificationCodeForm from "@/components/VerificationCodeForm";
 
 const inputCls =
@@ -78,11 +79,10 @@ export default function LoginPage() {
           </label>
           <label className="text-sm font-semibold">
             Password
-            <input
-              type="password"
+            <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${inputCls} mt-1`}
+              onChange={setPassword}
+              className={inputCls}
               required
               placeholder="Your password"
               autoComplete="current-password"

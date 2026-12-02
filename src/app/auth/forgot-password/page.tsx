@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { forgotPassword, resetPassword } from "@/lib/auth";
 import { useToast } from "@/context/ToastContext";
+import PasswordInput from "@/components/PasswordInput";
 import VerificationCodeForm from "@/components/VerificationCodeForm";
 
 const inputCls =
@@ -116,11 +117,10 @@ export default function ForgotPasswordPage() {
             <>
               <label className="text-sm font-semibold">
                 New password (at least 8 characters)
-                <input
-                  type="password"
+                <PasswordInput
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+                  onChange={setNewPassword}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
                   required
                   minLength={8}
                   placeholder="Choose a new password"
@@ -129,11 +129,10 @@ export default function ForgotPasswordPage() {
               </label>
               <label className="text-sm font-semibold">
                 Confirm new password
-                <input
-                  type="password"
+                <PasswordInput
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
+                  onChange={setConfirmPassword}
+                  className="w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
                   required
                   minLength={8}
                   placeholder="Repeat the new password"

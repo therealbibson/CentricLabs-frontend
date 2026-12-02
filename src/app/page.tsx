@@ -249,7 +249,7 @@ export default function Home() {
             },
             {
               title: "Real support, from a developer",
-              text: "Questions about a device or a project? You talk to the person who built the store — uabeeb3@gmail.com.",
+              text: "Questions about a device or a project? You talk to the person who built the store — centurytech.it@gmail.com.",
             },
           ].map((item) => (
             <div key={item.title}>

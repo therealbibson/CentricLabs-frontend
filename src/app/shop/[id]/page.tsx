@@ -145,8 +145,8 @@ export default function ProductDetailPage({
             <p className="mt-1">
               Pay on delivery in Lagos. Nationwide delivery in 2–5 working
               days. Questions? Email{" "}
-              <a className="font-semibold text-ink hover:underline" href="mailto:uabeeb3@gmail.com">
-                uabeeb3@gmail.com
+              <a className="font-semibold text-ink hover:underline" href="mailto:centurytech.it@gmail.com">
+                centurytech.it@gmail.com
               </a>
               .
             </p>

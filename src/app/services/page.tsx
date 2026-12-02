@@ -48,7 +48,7 @@ export default function ServicesPage() {
       </h1>
       <p className="mt-3 max-w-2xl leading-7 text-slate">
         Software development, IT consulting, web and mobile applications —
-        built by Usman Abeeb and CentricLabs, from Lagos for clients
+        built by CentricLabs, from Lagos for clients
         everywhere. Tell us what you need and we will send a quote within 1
         business day.
       </p>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import PasswordInput from "@/components/PasswordInput";
 import VerificationCodeForm from "@/components/VerificationCodeForm";
 
 const inputCls =
@@ -108,12 +109,23 @@ export default function RegisterPage() {
             />
           </label>
           <label className="text-sm font-semibold">
+            Password (at least 8 characters)
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              className={inputCls}
+              required
+              minLength={8}
+              placeholder="Choose a password"
+              autoComplete="new-password"
+            />
+          </label>
+          <label className="text-sm font-semibold">
             Confirm password
-            <input
-              type="password"
+            <PasswordInput
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`${inputCls} mt-1`}
+              onChange={setConfirmPassword}
+              className={inputCls}
               required
               minLength={8}
               placeholder="Type your password again"

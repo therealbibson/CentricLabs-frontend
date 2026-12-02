@@ -25,7 +25,72 @@ export interface OrderResponse {
   id: string;
   total: number;
   paymentMethod: string;
+  paymentStatus?: "unpaid" | "paid";
+  paymentReference?: string;
+  status?: string;
   createdAt: string;
+}
+
+export type PaymentProvider = "paystack" | "flutterwave";
+
+export interface PaymentInitResponse {
+  authorization_url: string;
+  reference: string;
+  orderId: string;
+}
+
+export interface PaymentVerifyResponse {
+  paid: boolean;
+  message?: string;
+  order?: {
+    id: string;
+    total: number;
+    paymentMethod: string;
+    paymentStatus?: "unpaid" | "paid";
+    status: string;
+    customer: { name: string; phone: string; email?: string; address: string };
+  };
+}
+
+// Start an online payment. The server re-prices the cart from its own
+// catalogue, creates the order, and returns the provider's payment page
+// URL to redirect the browser to. No secret key is involved here.
+export async function initializePayment(
+  provider: PaymentProvider,
+  body: {
+    customer: { name: string; phone: string; email: string; address: string };
+    items: { id: string; qty: number }[];
+  },
+): Promise<PaymentInitResponse> {
+  const res = await fetch(`${API_URL}/api/payments/${provider}/initialize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Could not start the online payment");
+  }
+  return (await res.json()) as PaymentInitResponse;
+}
+
+// Verify a payment after the provider redirects back. Only a paid: true
+// answer means the money arrived — anything else must be shown as a
+// failure, never as an order success.
+export async function verifyPayment(
+  provider: PaymentProvider,
+  body: { reference: string; transaction_id?: string },
+): Promise<PaymentVerifyResponse> {
+  const res = await fetch(`${API_URL}/api/payments/${provider}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Could not verify the payment");
+  }
+  return (await res.json()) as PaymentVerifyResponse;
 }
 
 export const API_URL =

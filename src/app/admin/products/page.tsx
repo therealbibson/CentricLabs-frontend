@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, IconPlus } from "@/components/admin-ui";
 import {
@@ -8,6 +8,7 @@ import {
  deleteProduct,
  fetchAdminProducts,
  updateProduct,
+ uploadProductImage,
 } from "@/lib/admin";
 import { fetchCategories, formatNGN, type Product } from "@/lib/api";
 
@@ -33,6 +34,43 @@ const EMPTY_FORM: FormState = {
  image: "",
 };
 
+// Image upload limits: originals over 5MB are rejected; anything larger
+// than 1200px on its longest side is downscaled on a canvas and re-encoded
+// as JPEG quality 0.82, then uploaded to Cloudinary — the product stores
+// the returned Cloudinary URL, not a data URI. Pasting an image URL still
+// works as before, and products already stored as data URIs keep rendering.
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_SIDE = 1200;
+const JPEG_QUALITY = 0.82;
+
+function compressImageFile(file: File): Promise<string> {
+ return new Promise((resolve, reject) => {
+ const objectUrl = URL.createObjectURL(file);
+ const img = new Image();
+ img.onload = () => {
+ URL.revokeObjectURL(objectUrl);
+ const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.width, img.height));
+ const width = Math.max(1, Math.round(img.width * scale));
+ const height = Math.max(1, Math.round(img.height * scale));
+ const canvas = document.createElement("canvas");
+ canvas.width = width;
+ canvas.height = height;
+ const ctx = canvas.getContext("2d");
+ if (!ctx) {
+ reject(new Error("Could not process that image in this browser."));
+ return;
+ }
+ ctx.drawImage(img, 0, 0, width, height);
+ resolve(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
+ };
+ img.onerror = () => {
+ URL.revokeObjectURL(objectUrl);
+ reject(new Error("Could not read that image file."));
+ };
+ img.src = objectUrl;
+ });
+}
+
 export default function AdminProductsPage() {
  const [products, setProducts] = useState<Product[]>([]);
  const [categories, setCategories] = useState<string[]>([]);
@@ -42,6 +80,9 @@ export default function AdminProductsPage() {
  const [editingId, setEditingId] = useState<string | null>(null);
  const [form, setForm] = useState<FormState>(EMPTY_FORM);
  const [saving, setSaving] = useState(false);
+ const [imageError, setImageError] = useState("");
+ const [imageBusy, setImageBusy] = useState(false);
+ const fileInputRef = useRef<HTMLInputElement>(null);
 
  const load = () => {
  setLoading(true);
@@ -69,6 +110,8 @@ export default function AdminProductsPage() {
  image: p.image,
  });
  setNotice("");
+ setImageError("");
+ if (fileInputRef.current) fileInputRef.current.value = "";
  document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
  };
 
@@ -76,11 +119,57 @@ export default function AdminProductsPage() {
  setEditingId(null);
  setForm(EMPTY_FORM);
  setNotice("");
+ setImageError("");
+ if (fileInputRef.current) fileInputRef.current.value = "";
  document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
  };
 
+ async function handleImageFile(file: File | undefined) {
+ setImageError("");
+ if (!file) return;
+ if (!file.type.startsWith("image/")) {
+ setImageError("That file is not an image — choose a JPG, PNG or WebP file.");
+ return;
+ }
+ if (file.size > MAX_UPLOAD_BYTES) {
+ setImageError("That image is over 5MB — choose a smaller file.");
+ return;
+ }
+ setImageBusy(true);
+ try {
+ const dataUri = await compressImageFile(file);
+ // The compressed JPEG goes to Cloudinary via the backend; the product
+ // stores the returned URL, not the data URI.
+ const blob = await (await fetch(dataUri)).blob();
+ const compressed = new File(
+ [blob],
+ file.name.replace(/\.[^.]+$/, "") + ".jpg",
+ { type: "image/jpeg" }
+ );
+ const { url } = await uploadProductImage(compressed);
+ setForm((f) => ({ ...f, image: url }));
+ } catch (err) {
+ setImageError(err instanceof Error ? err.message : "Could not upload that image — try a different file.");
+ } finally {
+ setImageBusy(false);
+ // Let the admin pick the same file again after removing it.
+ if (fileInputRef.current) fileInputRef.current.value = "";
+ }
+ }
+
+ function removeImage() {
+ setForm((f) => ({ ...f, image: "" }));
+ setImageError("");
+ if (fileInputRef.current) fileInputRef.current.value = "";
+ }
+
  async function submit(e: FormEvent) {
  e.preventDefault();
+ if (!form.image.trim()) {
+ setError("Add a product image — upload one or paste an image URL below.");
+ document.getElementById("product-image")?.scrollIntoView({ behavior: "smooth" });
+ return;
+ }
  setSaving(true);
  setError("");
  const body = {
@@ -103,6 +192,7 @@ export default function AdminProductsPage() {
  }
  setEditingId(null);
  setForm(EMPTY_FORM);
+ if (fileInputRef.current) fileInputRef.current.value = "";
  load();
  } catch (err) {
  setError(err instanceof Error ? err.message : "Could not save product.");
@@ -198,10 +288,55 @@ export default function AdminProductsPage() {
  Badge (optional)
  <input value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} className={`${inputCls} mt-1`} placeholder="e.g. Best Seller, New" />
  </label>
- <label className="text-sm font-semibold sm:col-span-2">
- Image URL
- <input value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className={`${inputCls} mt-1`} required placeholder="https://images.unsplash.com/… or /products/phone.jpg" />
+ <div id="product-image" className="sm:col-span-2">
+ <span className="text-sm font-semibold">Product image</span>
+ {form.image ? (
+ <div className="mt-2 flex items-start gap-3">
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ <img
+ src={form.image}
+ alt="Product preview"
+ className="h-24 w-24 rounded-lg border border-line bg-mist object-cover"
+ />
+ <button
+ type="button"
+ onClick={removeImage}
+ className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-semibold hover:border-ink"
+ >
+ Remove image
+ </button>
+ </div>
+ ) : null}
+ <div className="mt-2 flex flex-wrap items-center gap-3">
+ <label className="cursor-pointer rounded-lg border border-line bg-mist px-4 py-2.5 text-sm font-semibold transition hover:border-ink">
+ {imageBusy ? "Uploading…" : "Upload image"}
+ <input
+ ref={fileInputRef}
+ type="file"
+ accept="image/*"
+ className="hidden"
+ onChange={(e) => void handleImageFile(e.target.files?.[0])}
+ />
  </label>
+ <span className="text-xs text-slate">
+ JPG, PNG or WebP · up to 5MB · resized to max 1200px · stored on Cloudinary
+ </span>
+ </div>
+ <p className="mt-3 text-xs text-slate">
+ or paste an image URL{form.image.startsWith("data:") ? " to replace the upload" : ""}:
+ </p>
+ <input
+ value={form.image.startsWith("data:") ? "" : form.image}
+ onChange={(e) => setForm({ ...form, image: e.target.value })}
+ className={`${inputCls} mt-1`}
+ placeholder="https://images.unsplash.com/… or /products/phone.jpg"
+ />
+ {imageError && (
+ <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
+ {imageError}
+ </p>
+ )}
+ </div>
  <label className="text-sm font-semibold sm:col-span-2">
  Description
  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} mt-1 min-h-20`} required />

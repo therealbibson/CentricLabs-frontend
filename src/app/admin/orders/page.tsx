@@ -70,6 +70,15 @@ export default function AdminOrdersPage() {
  </div>
  <div className="flex items-center gap-3">
  <span className="font-extrabold">{formatNGN(o.total)}</span>
+ {o.paymentStatus === "paid" ? (
+ <span className="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
+ Paid
+ </span>
+ ) : (
+ <span className="inline-block rounded-full bg-mist px-3 py-1 text-xs font-bold text-slate ring-1 ring-line">
+ Unpaid
+ </span>
+ )}
  <OrderStatusPill status={o.status} />
  </div>
  </div>
@@ -94,6 +103,8 @@ export default function AdminOrdersPage() {
  )}
  <p>
  <strong>Payment:</strong> {o.paymentMethod}
+ {o.paymentReference ? ` · Ref ${o.paymentReference}` : ""} ·{" "}
+ {o.paymentStatus === "paid" ? "Paid" : "Unpaid"}
  </p>
  <ul className="mt-2 space-y-1">
  {o.items.map((item) => (

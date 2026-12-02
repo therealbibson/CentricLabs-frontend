@@ -1,32 +1,100 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
-import { createOrder, formatNGN } from "@/lib/api";
+import {
+  createOrder,
+  formatNGN,
+  initializePayment,
+  verifyPayment,
+  type PaymentProvider,
+} from "@/lib/api";
 
 const PAYMENT_METHODS = [
   "Pay on delivery (Lagos)",
   "Bank transfer",
-  "Paystack (online) — coming soon",
+  "Paystack (online)",
+  "Flutterwave (online)",
 ] as const;
 
-export default function CheckoutPage() {
+function isOnline(method: string): method is "Paystack (online)" | "Flutterwave (online)" {
+  return method === "Paystack (online)" || method === "Flutterwave (online)";
+}
+
+function CheckoutContent() {
   const { items, total, clear } = useCart();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
-  const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "sending" | "verifying" | "done" | "error"
+  >("idle");
   const [orderId, setOrderId] = useState("");
+  const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
+  const verifyRan = useRef(false);
+
+  // The provider redirects back here after payment:
+  // /checkout?provider=paystack|flutterwave&reference=…&transaction_id=…
+  // (Flutterwave also sends transaction_id.) Verify with the backend
+  // before showing any success — an unverified return is never an order.
+  useEffect(() => {
+    const provider = searchParams.get("provider");
+    const reference = searchParams.get("reference");
+    if (
+      verifyRan.current ||
+      !reference ||
+      (provider !== "paystack" && provider !== "flutterwave")
+    ) {
+      return;
+    }
+    verifyRan.current = true;
+    setStatus("verifying");
+    setError("");
+    const transactionId = searchParams.get("transaction_id") ?? undefined;
+    void verifyPayment(provider as PaymentProvider, {
+      reference,
+      transaction_id: transactionId,
+    })
+      .then((result) => {
+        // Drop the payment params so a refresh does not re-verify.
+        router.replace("/checkout");
+        if (result.paid && result.order) {
+          setName(result.order.customer.name);
+          setPhone(result.order.customer.phone);
+          setPaymentMethod(result.order.paymentMethod);
+          setOrderId(result.order.id);
+          setPaidOnline(true);
+          setStatus("done");
+          clear();
+        } else {
+          setError(
+            result.message ??
+              "The payment could not be confirmed — no money was taken for this order. Please try again or choose another payment method.",
+          );
+          setStatus("error");
+        }
+      })
+      .catch((err: Error) => {
+        router.replace("/checkout");
+        setError(err.message);
+        setStatus("error");
+      });
+    // Run once on mount for the provider's return; the ref guards re-runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (paymentMethod === PAYMENT_METHODS[2]) {
+    if (isOnline(paymentMethod) && !email.trim()) {
       setError(
-        "Online Paystack payment is not connected yet — please choose pay on delivery or bank transfer for now.",
+        "An email address is required for online payment — the provider sends your receipt there.",
       );
       setStatus("error");
       return;
@@ -34,6 +102,23 @@ export default function CheckoutPage() {
     setStatus("sending");
     setError("");
     try {
+      if (isOnline(paymentMethod)) {
+        const provider: PaymentProvider =
+          paymentMethod === "Paystack (online)" ? "paystack" : "flutterwave";
+        // The server re-prices the cart from its own catalogue — only ids
+        // and quantities are sent, never the total.
+        const init = await initializePayment(provider, {
+          customer: { name, phone, email, address },
+          items: items.map(({ product, qty }) => ({
+            id: product.id,
+            qty,
+          })),
+        });
+        // The order already exists on the server as unpaid; the cart is
+        // cleared only after the provider confirms the payment on return.
+        window.location.href = init.authorization_url;
+        return;
+      }
       const order = await createOrder({
         customer: { name, phone, email: email || undefined, address },
         items: items.map(({ product, qty }) => ({
@@ -53,6 +138,20 @@ export default function CheckoutPage() {
     }
   }
 
+  if (status === "verifying") {
+    return (
+      <div className="mx-auto max-w-2xl animate-fade-in px-4 py-16 text-center sm:px-6">
+        <h1 className="font-display text-3xl font-extrabold">
+          Confirming your payment…
+        </h1>
+        <p className="mt-3 leading-7 text-slate">
+          We are checking with the payment provider — this takes a moment.
+          Please do not close this page.
+        </p>
+      </div>
+    );
+  }
+
   if (status === "done") {
     return (
       <div className="mx-auto max-w-2xl animate-fade-in px-4 py-16 text-center sm:px-6">
@@ -63,7 +162,10 @@ export default function CheckoutPage() {
           CentricLabs will call {phone} to confirm delivery.
         </p>
         <p className="mt-2 text-sm text-slate">
-          Payment method: {paymentMethod}. Keep your order reference safe.
+          Payment method: {paymentMethod}.{" "}
+          {paidOnline
+            ? "Your online payment was confirmed."
+            : "Keep your order reference safe."}
         </p>
         <Link
           href="/shop"
@@ -93,6 +195,7 @@ export default function CheckoutPage() {
   const inputCls =
     "w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10";
   const deliveryFee = 0; // placeholder — delivery pricing to be added later
+  const online = isOnline(paymentMethod);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -112,8 +215,15 @@ export default function CheckoutPage() {
             <input value={phone} onChange={(e) => setPhone(e.target.value)} className={`${inputCls} mt-1`} required placeholder="e.g. 0803 000 0000" />
           </label>
           <label className="text-sm font-semibold">
-            Email (optional)
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1`} placeholder="you@example.com" />
+            Email {online ? "(required for online payment)" : "(optional)"}
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`${inputCls} mt-1`}
+              required={online}
+              placeholder="you@example.com"
+            />
           </label>
           <label className="text-sm font-semibold">
             Delivery address
@@ -145,8 +255,10 @@ export default function CheckoutPage() {
               ))}
             </div>
             <p className="mt-2 text-xs leading-5 text-slate">
-              Online payment via Paystack is not connected yet — no money is
-              taken here. Pay on delivery or bank transfer for now.
+              Online payment takes you to Paystack or Flutterwave to pay
+              securely, then back here — your order is only confirmed once
+              the payment is verified. Pay on delivery or bank transfer need
+              no redirect.
             </p>
           </fieldset>
 
@@ -158,8 +270,20 @@ export default function CheckoutPage() {
             disabled={status === "sending"}
             className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
           >
-            {status === "sending" ? "Placing order…" : `Place order — ${formatNGN(total + deliveryFee)}`}
+            {status === "sending"
+              ? online
+                ? "Starting secure payment…"
+                : "Placing order…"
+              : online
+                ? `Continue to payment — ${formatNGN(total + deliveryFee)}`
+                : `Place order — ${formatNGN(total + deliveryFee)}`}
           </button>
+          {status === "error" && online && (
+            <p className="text-sm text-slate">
+              Your cart is still saved — pick a payment method above and try
+              again.
+            </p>
+          )}
         </form>
 
         <aside className="lg:col-span-2">
@@ -189,5 +313,21 @@ export default function CheckoutPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary in the App Router, or the
+// production build fails.
+export default function CheckoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+          <p className="text-slate">Loading checkout…</p>
+        </div>
+      }
+    >
+      <CheckoutContent />
+    </Suspense>
   );
 }

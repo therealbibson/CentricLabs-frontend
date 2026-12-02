@@ -23,6 +23,8 @@ export interface AdminOrder {
   items: { id: string; name: string; price: number; qty: number }[];
   total: number;
   paymentMethod: string;
+  paymentStatus?: "unpaid" | "paid";
+  paymentReference?: string;
   status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
   createdAt: string;
 }
@@ -115,6 +117,30 @@ export const createProduct = (body: Partial<Product>) =>
     method: "POST",
     body: JSON.stringify(body),
   });
+
+// Upload a product photo to Cloudinary via the backend. Unlike adminFetch,
+// this must NOT set a Content-Type header — the browser sets the multipart
+// boundary for the FormData body. Returns the web-sized Cloudinary URL to
+// store as the product's image.
+export async function uploadProductImage(file: File): Promise<{ url: string }> {
+  const token = getAdminToken();
+  const form = new FormData();
+  form.append("image", file);
+  const res = await fetch(`${API_URL}/api/admin/upload-image`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  if (res.status === 401) {
+    clearAdminToken();
+    throw new Error("Admin login required — please log in again.");
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? `Image upload failed (${res.status})`);
+  }
+  return (await res.json()) as { url: string };
+}
 
 export const updateProduct = (id: string, body: Partial<Product>) =>
   adminFetch<Product>(`/api/products/${id}`, {

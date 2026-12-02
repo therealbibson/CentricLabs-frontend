@@ -15,7 +15,9 @@ import {
   loginCustomer,
   registerCustomer,
   setCustomerToken,
+  verifyEmail,
   type Customer,
+  type RegisterResult,
 } from "@/lib/auth";
 
 interface AuthContextValue {
@@ -23,12 +25,15 @@ interface AuthContextValue {
   isLoggedIn: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  // Registration creates the account UNVERIFIED and does NOT sign in
+  // — the caller shows the code step, then verifyEmail signs in.
   register: (body: {
     name: string;
     email: string;
     phone?: string;
     password: string;
-  }) => Promise<void>;
+  }) => Promise<RegisterResult>;
+  verifyEmail: (email: string, code: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -69,7 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCustomer(c);
       },
       register: async (body) => {
-        const { token, customer: c } = await registerCustomer(body);
+        // No session is set here — the account is unverified until
+        // the code is entered (verifyEmail below).
+        return registerCustomer(body);
+      },
+      verifyEmail: async (email, code) => {
+        const { token, customer: c } = await verifyEmail({ email, code });
         setCustomerToken(token);
         setCustomer(c);
       },

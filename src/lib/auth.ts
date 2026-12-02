@@ -19,6 +19,9 @@ export interface Customer {
   phone?: string;
   // "admin" unlocks /admin and admin mail; "customer" is the default.
   role: "customer" | "admin";
+  // False until the signup code is entered (verifyEmail). Accounts
+  // created before verification existed count as verified.
+  emailVerified?: boolean;
   createdAt: string;
 }
 
@@ -59,9 +62,31 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? `Request failed (${res.status})`);
+    throw apiError(data.error ?? `Request failed (${res.status})`, data.code);
   }
   return (await res.json()) as T;
+}
+
+// Errors from the API carry a machine-readable `code` when the UI
+// needs to branch on it (e.g. EMAIL_NOT_VERIFIED shows the code step
+// instead of a dead error). Attach it to the thrown Error.
+export function apiError(message: string, code?: string): Error {
+  const err = new Error(message) as Error & { code?: string };
+  if (typeof code === "string" && code) err.code = code;
+  return err;
+}
+
+export function errorCode(err: unknown): string | undefined {
+  return (err as { code?: string } | null)?.code;
+}
+
+export interface RegisterResult {
+  customer: Customer;
+  // Registration creates the account UNVERIFIED — no token here. The
+  // account is verified only when the code is entered (verifyEmail).
+  verificationRequired: boolean;
+  emailSent: boolean;
+  message: string;
 }
 
 export async function registerCustomer(body: {
@@ -69,7 +94,7 @@ export async function registerCustomer(body: {
   email: string;
   phone?: string;
   password: string;
-}): Promise<{ token: string; customer: Customer }> {
+}): Promise<RegisterResult> {
   const res = await fetch(`${API_URL}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -77,9 +102,41 @@ export async function registerCustomer(body: {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? "Could not create your account");
+    throw apiError(data.error ?? "Could not create your account", data.code);
+  }
+  return (await res.json()) as RegisterResult;
+}
+
+export async function verifyEmail(body: {
+  email: string;
+  code: string;
+}): Promise<{ token: string; customer: Customer }> {
+  const res = await fetch(`${API_URL}/api/auth/verify-email`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw apiError(data.error ?? "Could not verify your email", data.code);
   }
   return (await res.json()) as { token: string; customer: Customer };
+}
+
+export async function resendCode(body: {
+  email: string;
+  purpose: "signup" | "password-reset";
+}): Promise<{ message: string; emailSent: boolean }> {
+  const res = await fetch(`${API_URL}/api/auth/resend-code`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw apiError(data.error ?? "Could not resend the code", data.code);
+  }
+  return (await res.json()) as { message: string; emailSent: boolean };
 }
 
 export async function loginCustomer(body: {
@@ -93,9 +150,41 @@ export async function loginCustomer(body: {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? "Could not sign you in");
+    throw apiError(data.error ?? "Could not sign you in", data.code);
   }
   return (await res.json()) as { token: string; customer: Customer };
+}
+
+export async function forgotPassword(body: {
+  email: string;
+}): Promise<{ message: string }> {
+  const res = await fetch(`${API_URL}/api/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw apiError(data.error ?? "Could not send the code", data.code);
+  }
+  return (await res.json()) as { message: string };
+}
+
+export async function resetPassword(body: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<{ message: string }> {
+  const res = await fetch(`${API_URL}/api/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw apiError(data.error ?? "Could not reset your password", data.code);
+  }
+  return (await res.json()) as { message: string };
 }
 
 export const fetchMe = () => authFetch<Customer>("/api/auth/me");

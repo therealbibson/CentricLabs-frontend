@@ -9,6 +9,7 @@ import {
  deleteProduct,
  fetchAdminProducts,
  updateProduct,
+ UploadError,
  uploadProductImage,
 } from "@/lib/admin";
 import { fetchCategories, formatNGN, type Product } from "@/lib/api";
@@ -177,10 +178,18 @@ export default function AdminProductsPage() {
  } catch (err) {
  const message =
  err instanceof Error ? err.message : "Could not upload that image — try a different file.";
- if (dataUri && message.includes("Cloudinary is not configured")) {
- // Cloudinary isn't set up on this server yet — keep the compressed
- // image with the product as a data URI (the original v1 behaviour)
- // instead of blocking the admin from adding the product.
+ const status = err instanceof UploadError ? err.status : undefined;
+ // The server side failed (Cloudinary not configured, or Cloudinary
+ // rejected the upload) — keep the compressed image with the product
+ // as a data URI (the original v1 behaviour) instead of blocking the
+ // admin from adding the product. A 4xx (bad file, session expired,
+ // no admin access) is the admin's to fix, so it still shows its
+ // error and never falls back.
+ const serverFailed =
+ dataUri &&
+ (message.includes("Cloudinary is not configured") ||
+ (typeof status === "number" && status >= 500));
+ if (serverFailed) {
  setForm((f) => ({ ...f, image: dataUri }));
  setImageNote(
  "Image stored with the product for now — set up Cloudinary and images will load faster."
@@ -205,7 +214,7 @@ export default function AdminProductsPage() {
  async function submit(e: FormEvent) {
  e.preventDefault();
  if (!form.image.trim()) {
- setError("Add a product image — upload one or paste an image URL below.");
+ setError("Add a product image — upload one to continue.");
  document.getElementById("product-image")?.scrollIntoView({ behavior: "smooth" });
  return;
  }
@@ -414,18 +423,9 @@ export default function AdminProductsPage() {
  />
  </label>
  <span className="text-xs text-slate">
- JPG, PNG or WebP · up to 5MB · resized to max 1200px · stored on Cloudinary
+ JPG, PNG or WebP · up to 5MB
  </span>
  </div>
- <p className="mt-3 text-xs text-slate">
- or paste an image URL{form.image.startsWith("data:") ? " to replace the upload" : ""}:
- </p>
- <input
- value={form.image.startsWith("data:") ? "" : form.image}
- onChange={(e) => { setForm({ ...form, image: e.target.value }); setImageNote(""); }}
- className={`${inputCls} mt-1`}
- placeholder="https://images.unsplash.com/… or /products/phone.jpg"
- />
  {imageError && (
  <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
  {imageError}

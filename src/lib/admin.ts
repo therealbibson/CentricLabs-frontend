@@ -150,6 +150,19 @@ export const createProduct = (body: Partial<Product>) =>
 // this must NOT set a Content-Type header — the browser sets the multipart
 // boundary for the FormData body. Returns the web-sized Cloudinary URL to
 // store as the product's image.
+// Error from the upload endpoint that carries the HTTP status, so the
+// caller can tell a server-side failure (5xx — fall back to storing
+// the image with the product) from a client/auth failure (4xx — show
+// the error and do not fall back).
+export class UploadError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "UploadError";
+    this.status = status;
+  }
+}
+
 export async function uploadProductImage(file: File): Promise<{ url: string }> {
   const token = getCustomerToken();
   const form = new FormData();
@@ -160,14 +173,17 @@ export async function uploadProductImage(file: File): Promise<{ url: string }> {
     body: form,
   });
   if (res.status === 401) {
-    throw new Error("Your session expired — please sign in again.");
+    throw new UploadError(401, "Your session expired — please sign in again.");
   }
   if (res.status === 403) {
-    throw new Error("You do not have admin access.");
+    throw new UploadError(403, "You do not have admin access.");
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? `Image upload failed (${res.status})`);
+    throw new UploadError(
+      res.status,
+      data.error ?? `Image upload failed (${res.status})`
+    );
   }
   return (await res.json()) as { url: string };
 }

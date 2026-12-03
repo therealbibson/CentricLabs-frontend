@@ -243,6 +243,14 @@ export default function AdminOrdersPage() {
  Unpaid
  </span>
  )}
+ {o.paymentMethod === "Bank transfer" &&
+ o.paymentStatus !== "paid" &&
+ o.status !== "cancelled" &&
+ !o.transferClaimedAt && (
+ <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+ Awaiting transfer
+ </span>
+ )}
  <OrderStatusPill status={o.status} />
  </div>
  </div>

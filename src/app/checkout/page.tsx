@@ -9,12 +9,10 @@ import { useToast } from "@/context/ToastContext";
 import { getCustomerToken } from "@/lib/auth";
 import {
   createOrder,
-  fetchPublicConfig,
   formatNGN,
   initializePayment,
   verifyPayment,
   type PaymentProvider,
-  type PublicConfig,
 } from "@/lib/api";
 
 const PAYMENT_METHODS = [
@@ -45,7 +43,6 @@ function CheckoutContent() {
   const [orderTotal, setOrderTotal] = useState(0);
   const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
-  const [config, setConfig] = useState<PublicConfig | null>(null);
   // Pay on delivery is a real order the moment it is placed, so it
   // takes a second tap: the customer confirms the total and that they
   // will pay cash when it arrives, instead of placing it by accident.
@@ -53,22 +50,6 @@ function CheckoutContent() {
   const toast = useToast();
   const verifyRan = useRef(false);
   const prefilled = useRef(false);
-
-  // Public store config — the bank account a transfer goes to. Loaded
-  // once; a failed load just means the details box falls back to the
-  // "coming soon" note instead of blocking checkout.
-  useEffect(() => {
-    void fetchPublicConfig()
-      .then(setConfig)
-      .catch(() => setConfig(null));
-  }, []);
-
-  function copy(text: string, label: string) {
-    void navigator.clipboard
-      ?.writeText(text)
-      .then(() => toast.success(`${label} copied`))
-      .catch(() => toast.error("Could not copy — long-press to copy it."));
-  }
 
   // Signed in? Prefill the form from the account — once only, so an
   // edit the customer makes is never overwritten. Guests see a blank
@@ -358,63 +339,6 @@ function CheckoutContent() {
             </p>
           </fieldset>
 
-          {paymentMethod === "Bank transfer" && (
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-              <h2 className="font-display font-extrabold">
-                Pay by bank transfer
-              </h2>
-              {config?.bank.configured ? (
-                <>
-                  <p className="mt-1 text-sm leading-6 text-slate">
-                    After placing your order we will take you to the
-                    transfer page, where you transfer{" "}
-                    <span className="font-bold text-ink">
-                      {formatNGN(total + deliveryFee)}
-                    </span>{" "}
-                    to this account, using your order reference as the
-                    narration.
-                  </p>
-                  <dl className="mt-3 space-y-2 text-sm">
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="font-semibold text-slate">Bank</dt>
-                      <dd className="font-bold">{config.bank.name}</dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="font-semibold text-slate">
-                        Account number
-                      </dt>
-                      <dd className="flex items-center gap-2">
-                        <span className="font-mono font-bold">
-                          {config.bank.accountNumber}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copy(config.bank.accountNumber, "Account number")
-                          }
-                          className="rounded-full border border-line px-3 py-1 text-xs font-semibold transition hover:border-ink"
-                        >
-                          Copy
-                        </button>
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <dt className="font-semibold text-slate">
-                        Account name
-                      </dt>
-                      <dd className="font-bold">{config.bank.accountName}</dd>
-                    </div>
-                  </dl>
-                </>
-              ) : (
-                <p className="mt-1 text-sm leading-6 text-slate">
-                  Bank details are coming soon — place your order and the
-                  store will contact you with the account to pay into.
-                </p>
-              )}
-            </div>
-          )}
-
           {status === "error" && (
             <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>
           )}
@@ -474,7 +398,7 @@ function CheckoutContent() {
           )}
         </form>
 
-        <aside className="lg:col-span-2">
+        <aside className="order-first lg:order-none lg:col-span-2">
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
             <h2 className="font-display font-extrabold">Order summary</h2>
             <ul className="mt-3 space-y-2 text-sm">

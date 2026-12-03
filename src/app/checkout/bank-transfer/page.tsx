@@ -111,14 +111,43 @@ function BankTransferContent() {
   const isBankTransfer = order.paymentMethod === "Bank transfer";
   const isPaid = order.paymentStatus === "paid";
   const isCancelled = order.status === "cancelled";
+  // The order is only placed once the transfer is claimed — until then
+  // this page says so, instead of "Order placed" for an order that is
+  // still waiting for money.
+  const awaitingTransfer =
+    isBankTransfer && !isPaid && !isCancelled && !transferClaimed;
 
   return (
     <div className="mx-auto max-w-2xl animate-fade-in px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-extrabold">Order placed</h1>
+      <h1 className="font-display text-3xl font-extrabold">
+        {isCancelled
+          ? "Order cancelled"
+          : awaitingTransfer
+            ? "Complete your transfer"
+            : "Order placed"}
+      </h1>
       <p className="mt-3 leading-7 text-slate">
-        Thanks, {order.customer.name}. Your order reference is{" "}
-        <span className="font-mono font-semibold text-ink">{order.id}</span>.
-        CentricLabs will call {order.customer.phone} to confirm delivery.
+        {awaitingTransfer ? (
+          <>
+            Your order{" "}
+            <span className="font-mono font-semibold text-ink">
+              {order.id}
+            </span>{" "}
+            is waiting for your transfer. Transfer the total below using
+            your order reference as the narration, then tap "I have
+            transferred" — that places your order, and CentricLabs will
+            call {order.customer.phone} to confirm delivery.
+          </>
+        ) : (
+          <>
+            Thanks, {order.customer.name}. Your order reference is{" "}
+            <span className="font-mono font-semibold text-ink">
+              {order.id}
+            </span>
+            . CentricLabs will call {order.customer.phone} to confirm
+            delivery.
+          </>
+        )}
       </p>
 
       <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-sm">

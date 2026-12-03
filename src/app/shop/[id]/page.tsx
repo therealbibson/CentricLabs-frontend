@@ -5,6 +5,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { fetchProduct, formatNGN, type Product } from "@/lib/api";
+import QtyStepper from "@/components/QtyStepper";
 
 export default function ProductDetailPage({
   params,
@@ -111,19 +112,16 @@ export default function ProductDetailPage({
           </dl>
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm font-semibold">
-              Qty
-              <input
-                type="number"
-                min={1}
-                max={product.stock}
-                value={qty}
-                onChange={(e) =>
-                  setQty(Math.max(1, Math.min(product.stock, Number(e.target.value) || 1)))
-                }
-                className="w-20 rounded-lg border border-line bg-surface px-3 py-2 text-center outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
-              />
-            </label>
+            <QtyStepper
+              qty={qty}
+              onDecrease={() => setQty((q) => Math.max(1, q - 1))}
+              onIncrease={() =>
+                setQty((q) => Math.min(product.stock, q + 1))
+              }
+              decreaseDisabled={qty <= 1}
+              increaseDisabled={qty >= product.stock}
+              itemName={product.name}
+            />
             <button
               type="button"
               onClick={handleAdd}

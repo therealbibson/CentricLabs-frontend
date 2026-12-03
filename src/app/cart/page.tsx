@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { formatNGN } from "@/lib/api";
+import QtyStepper from "@/components/QtyStepper";
 
 export default function CartPage() {
   const { items, total, setQty, remove, clear } = useCart();
@@ -52,36 +53,13 @@ export default function CartPage() {
               </Link>
               <p className="text-sm text-slate">{formatNGN(product.price)} each</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">Qty</span>
-                  <div className="flex items-center rounded-lg border border-line bg-surface">
-                    <button
-                      type="button"
-                      aria-label={`Decrease quantity of ${product.name}`}
-                      onClick={() => setQty(product.id, qty - 1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-l-lg text-ink transition hover:bg-mist"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
-                        <path d="M5 12h14" />
-                      </svg>
-                    </button>
-                    <span className="w-8 text-center text-sm font-bold" aria-live="polite">
-                      {qty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Increase quantity of ${product.name}`}
-                      disabled={qty >= product.stock}
-                      onClick={() => setQty(product.id, qty + 1)}
-                      className="flex h-10 w-10 items-center justify-center rounded-r-lg text-ink transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
-                        <path d="M5 12h14" />
-                        <path d="M12 5v14" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
+                <QtyStepper
+                  qty={qty}
+                  onDecrease={() => setQty(product.id, qty - 1)}
+                  onIncrease={() => setQty(product.id, qty + 1)}
+                  increaseDisabled={qty >= product.stock}
+                  itemName={product.name}
+                />
                 <button
                   type="button"
                   onClick={() => remove(product.id)}

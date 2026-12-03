@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import AdminBell from "@/components/AdminBell";
 import {
   AdminWordmark,
+  IconArrowLeft,
   IconBox,
   IconClipboard,
   IconFile,
@@ -169,9 +170,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         {/* Mobile top bar */}
         <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
-          <Link href="/admin" aria-label="CentricLabs admin dashboard">
-            <AdminWordmark compact />
-          </Link>
+          <div className="flex min-w-0 items-center gap-1">
+            <Link
+              href="/shop"
+              aria-label="Back to store"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate transition hover:bg-mist hover:text-ink"
+            >
+              <IconArrowLeft className="h-5 w-5" />
+            </Link>
+            <Link href="/admin" aria-label="CentricLabs admin dashboard">
+              <AdminWordmark compact />
+            </Link>
+          </div>
           <div className="flex items-center gap-2">
             <AdminBell />
             <button

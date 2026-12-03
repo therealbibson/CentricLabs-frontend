@@ -43,10 +43,6 @@ function CheckoutContent() {
   const [orderTotal, setOrderTotal] = useState(0);
   const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
-  // Pay on delivery is a real order the moment it is placed, so it
-  // takes a second tap: the customer confirms the total and that they
-  // will pay cash when it arrives, instead of placing it by accident.
-  const [confirming, setConfirming] = useState(false);
   const toast = useToast();
   const verifyRan = useRef(false);
   const prefilled = useRef(false);
@@ -126,10 +122,6 @@ function CheckoutContent() {
       setStatus("error");
       return;
     }
-    if (paymentMethod === "Pay on delivery (Lagos)" && !confirming) {
-      setConfirming(true);
-      return;
-    }
     await placeOrder();
   }
 
@@ -190,7 +182,6 @@ function CheckoutContent() {
       setError(message);
       toast.error(message);
       setStatus("error");
-      setConfirming(false);
     }
   }
 
@@ -321,10 +312,7 @@ function CheckoutContent() {
                     name="payment"
                     value={method}
                     checked={paymentMethod === method}
-                    onChange={() => {
-                      setPaymentMethod(method);
-                      setConfirming(false);
-                    }}
+                    onChange={() => setPaymentMethod(method)}
                     className="accent-copper"
                   />
                   {method}
@@ -342,54 +330,19 @@ function CheckoutContent() {
           {status === "error" && (
             <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>
           )}
-          {confirming ? (
-            <div className="rounded-2xl border border-copper/40 bg-copper/[0.04] p-5">
-              <h2 className="font-display font-extrabold">Confirm your order</h2>
-              <p className="mt-1 text-sm leading-6 text-slate">
-                You will pay{" "}
-                <span className="font-bold text-ink">
-                  {formatNGN(total + deliveryFee)}
-                </span>{" "}
-                in cash when your order arrives in Lagos. We will call{" "}
-                <span className="font-semibold text-ink">
-                  {phone || "you"}
-                </span>{" "}
-                to confirm delivery.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={status === "sending"}
-                  onClick={() => void placeOrder()}
-                  className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
-                >
-                  {status === "sending" ? "Placing order…" : "Confirm order"}
-                </button>
-                <button
-                  type="button"
-                  disabled={status === "sending"}
-                  onClick={() => setConfirming(false)}
-                  className="rounded-full border border-line bg-surface px-6 py-3 font-semibold transition hover:border-ink disabled:opacity-50"
-                >
-                  Go back and edit
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="submit"
-              disabled={status === "sending"}
-              className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
-            >
-              {status === "sending"
-                ? online
-                  ? "Starting secure payment…"
-                  : "Placing order…"
-                : online
-                  ? `Continue to payment — ${formatNGN(total + deliveryFee)}`
-                  : `Place order — ${formatNGN(total + deliveryFee)}`}
-            </button>
-          )}
+          <button
+            type="submit"
+            disabled={status === "sending"}
+            className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
+          >
+            {status === "sending"
+              ? online
+                ? "Starting secure payment…"
+                : "Placing order…"
+              : online
+                ? `Continue to payment — ${formatNGN(total + deliveryFee)}`
+                : `Place order — ${formatNGN(total + deliveryFee)}`}
+          </button>
           {status === "error" && online && (
             <p className="text-sm text-slate">
               Your cart is still saved — pick a payment method above and try

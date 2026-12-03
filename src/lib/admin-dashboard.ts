@@ -8,7 +8,7 @@ export interface DayTotal {
   key: string;
   /** Short label, e.g. "12 Nov". */
   label: string;
-  /** Sum of non-cancelled order totals for that day. */
+  /** Sum of paid order totals for that day. */
   total: number;
 }
 
@@ -20,12 +20,14 @@ function dayLabel(d: Date): string {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Non-cancelled order totals per day for the last `days` days (today
- * included), oldest first. Days with no orders get total 0. */
+/** Paid order totals per day for the last `days` days (today included),
+ * oldest first. Only orders whose payment is confirmed count — an unpaid
+ * order adds nothing until it is marked paid, so the chart stays in sync
+ * with payments. Days with no paid orders get total 0. */
 export function dailyRevenue(orders: AdminOrder[], days = 14): DayTotal[] {
   const totals = new Map<string, number>();
   for (const o of orders) {
-    if (o.status === "cancelled") continue;
+    if (o.status === "cancelled" || o.paymentStatus !== "paid") continue;
     const key = dayKey(new Date(o.createdAt));
     totals.set(key, (totals.get(key) ?? 0) + o.total);
   }

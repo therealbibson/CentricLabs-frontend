@@ -41,8 +41,8 @@ function RevenueChart({ orders }: { orders: AdminOrder[] }) {
   if (total === 0) {
     return (
       <div className="flex min-h-44 items-center justify-center rounded-xl bg-mist p-6 text-center text-sm text-slate">
-        No orders in the last 14 days — revenue will appear here once
-        orders come in.
+        No paid orders in the last 14 days — revenue will appear here
+        once orders are paid.
       </div>
     );
   }

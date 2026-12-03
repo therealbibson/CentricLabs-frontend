@@ -8,7 +8,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { getCustomerToken } from "@/lib/auth";
 import {
-  claimTransfer,
   createOrder,
   fetchPublicConfig,
   formatNGN,
@@ -47,9 +46,10 @@ function CheckoutContent() {
   const [paidOnline, setPaidOnline] = useState(false);
   const [error, setError] = useState("");
   const [config, setConfig] = useState<PublicConfig | null>(null);
-  const [transferRef, setTransferRef] = useState("");
-  const [claiming, setClaiming] = useState(false);
-  const [transferClaimed, setTransferClaimed] = useState(false);
+  // Pay on delivery is a real order the moment it is placed, so it
+  // takes a second tap: the customer confirms the total and that they
+  // will pay cash when it arrives, instead of placing it by accident.
+  const [confirming, setConfirming] = useState(false);
   const toast = useToast();
   const verifyRan = useRef(false);
   const prefilled = useRef(false);
@@ -145,6 +145,18 @@ function CheckoutContent() {
       setStatus("error");
       return;
     }
+    if (paymentMethod === "Pay on delivery (Lagos)" && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    await placeOrder();
+  }
+
+  // Creates the order for the two manual methods. Bank transfer goes
+  // to its own page for the transfer steps — the checkout page no
+  // longer mixes "order placed" with the narration input. Pay on
+  // delivery lands on the "Order placed" screen below.
+  async function placeOrder() {
     setStatus("sending");
     setError("");
     try {
@@ -183,38 +195,21 @@ function CheckoutContent() {
         },
         getCustomerToken() ?? undefined,
       );
+      clear();
+      if (paymentMethod === "Bank transfer") {
+        router.push(`/checkout/bank-transfer?order=${order.id}`);
+        return;
+      }
       setOrderId(order.id);
       setOrderTotal(order.total);
       setStatus("done");
-      clear();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Could not place the order.";
       setError(message);
       toast.error(message);
       setStatus("error");
-    }
-  }
-
-  // Bank transfer: the buyer tells the store the money was sent. The
-  // order stays pending until the admin marks it paid — this only
-  // records the claim.
-  async function claim() {
-    setClaiming(true);
-    try {
-      await claimTransfer(
-        orderId,
-        { reference: transferRef.trim() || undefined },
-        getCustomerToken() ?? undefined,
-      );
-      setTransferClaimed(true);
-      toast.success("Transfer noted — we will confirm it once it arrives.");
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Could not record the transfer.",
-      );
-    } finally {
-      setClaiming(false);
+      setConfirming(false);
     }
   }
 
@@ -233,7 +228,6 @@ function CheckoutContent() {
   }
 
   if (status === "done") {
-    const bankTransfer = paymentMethod === "Bank transfer" && !paidOnline;
     return (
       <div className="mx-auto max-w-2xl animate-fade-in px-4 py-16 text-center sm:px-6">
         <h1 className="font-display text-3xl font-extrabold">Order placed</h1>
@@ -248,95 +242,6 @@ function CheckoutContent() {
             ? "Your online payment was confirmed."
             : "Keep your order reference safe."}
         </p>
-
-        {bankTransfer && (
-          <div className="mt-8 rounded-2xl border border-line bg-surface p-6 text-left shadow-sm">
-            <h2 className="font-display text-xl font-extrabold">
-              Pay by bank transfer
-            </h2>
-            {config?.bank.configured ? (
-              <>
-                <p className="mt-2 text-sm leading-6 text-slate">
-                  Transfer{" "}
-                  <span className="font-bold text-ink">
-                    {formatNGN(orderTotal)}
-                  </span>{" "}
-                  to this account, using your order reference{" "}
-                  <span className="font-mono font-semibold text-ink">
-                    {orderId}
-                  </span>{" "}
-                  as the narration so we can match it.
-                </p>
-                <dl className="mt-4 space-y-3 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="font-semibold text-slate">Bank</dt>
-                    <dd className="font-bold">{config.bank.name}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="font-semibold text-slate">
-                      Account number
-                    </dt>
-                    <dd className="flex items-center gap-2">
-                      <span className="font-mono font-bold">
-                        {config.bank.accountNumber}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copy(config.bank.accountNumber, "Account number")
-                        }
-                        className="rounded-full border border-line px-3 py-1 text-xs font-semibold transition hover:border-ink"
-                      >
-                        Copy
-                      </button>
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="font-semibold text-slate">
-                      Account name
-                    </dt>
-                    <dd className="font-bold">{config.bank.accountName}</dd>
-                  </div>
-                </dl>
-                {transferClaimed ? (
-                  <p className="mt-5 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">
-                    Transfer noted — we will confirm it once the money
-                    arrives, and you will get a notification.
-                  </p>
-                ) : (
-                  <div className="mt-5">
-                    <label className="text-sm font-semibold">
-                      Your transfer reference (optional)
-                      <input
-                        value={transferRef}
-                        onChange={(e) => setTransferRef(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10"
-                        placeholder="e.g. the narration you used"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      disabled={claiming}
-                      onClick={() => void claim()}
-                      className="mt-3 w-full rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
-                    >
-                      {claiming ? "Recording…" : "I have transferred"}
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <p className="mt-2 text-sm leading-6 text-slate">
-                Bank details are coming soon — the store will contact you
-                with the account to pay into. Keep your order reference{" "}
-                <span className="font-mono font-semibold text-ink">
-                  {orderId}
-                </span>{" "}
-                safe.
-              </p>
-            )}
-          </div>
-        )}
 
         <Link
           href="/shop"
@@ -435,7 +340,10 @@ function CheckoutContent() {
                     name="payment"
                     value={method}
                     checked={paymentMethod === method}
-                    onChange={() => setPaymentMethod(method)}
+                    onChange={() => {
+                      setPaymentMethod(method);
+                      setConfirming(false);
+                    }}
                     className="accent-copper"
                   />
                   {method}
@@ -458,7 +366,8 @@ function CheckoutContent() {
               {config?.bank.configured ? (
                 <>
                   <p className="mt-1 text-sm leading-6 text-slate">
-                    After placing your order you will transfer{" "}
+                    After placing your order we will take you to the
+                    transfer page, where you transfer{" "}
                     <span className="font-bold text-ink">
                       {formatNGN(total + deliveryFee)}
                     </span>{" "}
@@ -509,19 +418,54 @@ function CheckoutContent() {
           {status === "error" && (
             <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>
           )}
-          <button
-            type="submit"
-            disabled={status === "sending"}
-            className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
-          >
-            {status === "sending"
-              ? online
-                ? "Starting secure payment…"
-                : "Placing order…"
-              : online
-                ? `Continue to payment — ${formatNGN(total + deliveryFee)}`
-                : `Place order — ${formatNGN(total + deliveryFee)}`}
-          </button>
+          {confirming ? (
+            <div className="rounded-2xl border border-copper/40 bg-copper/[0.04] p-5">
+              <h2 className="font-display font-extrabold">Confirm your order</h2>
+              <p className="mt-1 text-sm leading-6 text-slate">
+                You will pay{" "}
+                <span className="font-bold text-ink">
+                  {formatNGN(total + deliveryFee)}
+                </span>{" "}
+                in cash when your order arrives in Lagos. We will call{" "}
+                <span className="font-semibold text-ink">
+                  {phone || "you"}
+                </span>{" "}
+                to confirm delivery.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={status === "sending"}
+                  onClick={() => void placeOrder()}
+                  className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
+                >
+                  {status === "sending" ? "Placing order…" : "Confirm order"}
+                </button>
+                <button
+                  type="button"
+                  disabled={status === "sending"}
+                  onClick={() => setConfirming(false)}
+                  className="rounded-full border border-line bg-surface px-6 py-3 font-semibold transition hover:border-ink disabled:opacity-50"
+                >
+                  Go back and edit
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="submit"
+              disabled={status === "sending"}
+              className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90 disabled:opacity-50"
+            >
+              {status === "sending"
+                ? online
+                  ? "Starting secure payment…"
+                  : "Placing order…"
+                : online
+                  ? `Continue to payment — ${formatNGN(total + deliveryFee)}`
+                  : `Place order — ${formatNGN(total + deliveryFee)}`}
+            </button>
+          )}
           {status === "error" && online && (
             <p className="text-sm text-slate">
               Your cart is still saved — pick a payment method above and try

@@ -332,6 +332,16 @@ export default function AccountPage() {
                       {formatNGN(o.total)}
                     </span>
                   </p>
+                  {o.paymentMethod === "Bank transfer" &&
+                    o.paymentStatus !== "paid" &&
+                    o.status !== "cancelled" && (
+                      <Link
+                        href={`/checkout/bank-transfer?order=${o.id}`}
+                        className="mt-3 inline-block rounded-full border border-copper px-4 py-2 text-sm font-semibold text-copper transition hover:bg-copper/10"
+                      >
+                        Complete payment
+                      </Link>
+                    )}
                 </li>
               ))}
             </ul>

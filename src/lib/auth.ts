@@ -34,6 +34,8 @@ export interface CustomerOrder {
   paymentMethod: string;
   paymentStatus?: "unpaid" | "paid";
   paymentReference?: string;
+  transferClaimedAt?: string;
+  transferReference?: string;
   status: string;
   createdAt: string;
 }
@@ -192,3 +194,10 @@ export const fetchMe = () => authFetch<Customer>("/api/auth/me");
 
 export const fetchMyOrders = () =>
   authFetch<CustomerOrder[]>("/api/auth/me/orders");
+
+// One order by its reference — the bank-transfer page loads it so the
+// buyer sees the true total and the transfer steps live there, not on
+// the checkout page. Guests fetch by the order id itself; a signed-in
+// buyer can only fetch their own order (the server enforces it).
+export const fetchOrder = (id: string) =>
+  authFetch<CustomerOrder>(`/api/orders/${encodeURIComponent(id)}`);

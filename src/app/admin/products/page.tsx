@@ -48,6 +48,18 @@ const FALLBACK_CATEGORIES = [
  "General Goods",
 ];
 
+// The badges in use — the form offers only these, so a badge is always
+// one of the known values. A product edited with an older badge keeps it
+// (see the extra option in the select below); there is no free-text way
+// to invent a new one.
+const BADGE_OPTIONS = [
+ "Best Seller",
+ "New",
+ "Premium",
+ "Sale",
+ "Digital Delivery",
+];
+
 // Image upload limits: originals over 5MB are rejected; anything larger
 // than 1200px on its longest side is downscaled on a canvas and re-encoded
 // as JPEG quality 0.82, then uploaded to Cloudinary — the product stores
@@ -99,6 +111,7 @@ export default function AdminProductsPage() {
  const [categoryFilter, setCategoryFilter] = useState("All");
  const [stockFilter, setStockFilter] = useState("all");
  const [editingId, setEditingId] = useState<string | null>(null);
+ const [showForm, setShowForm] = useState(false);
  const [form, setForm] = useState<FormState>(EMPTY_FORM);
  const [saving, setSaving] = useState(false);
  const [imageError, setImageError] = useState("");
@@ -135,7 +148,18 @@ export default function AdminProductsPage() {
  setImageError("");
  setImageNote("");
  if (fileInputRef.current) fileInputRef.current.value = "";
- document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
+ setShowForm(true);
+ };
+
+ // Back from the form view to the list (back link and Cancel).
+ const backToList = () => {
+ setShowForm(false);
+ setEditingId(null);
+ setForm(EMPTY_FORM);
+ setError("");
+ setImageError("");
+ setImageNote("");
+ if (fileInputRef.current) fileInputRef.current.value = "";
  };
 
  const startAdd = () => {
@@ -145,7 +169,7 @@ export default function AdminProductsPage() {
  setImageError("");
  setImageNote("");
  if (fileInputRef.current) fileInputRef.current.value = "";
- document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
+ setShowForm(true);
  };
 
  async function handleImageFile(file: File | undefined) {
@@ -240,6 +264,7 @@ export default function AdminProductsPage() {
  }
  setEditingId(null);
  setForm(EMPTY_FORM);
+ setShowForm(false);
  if (fileInputRef.current) fileInputRef.current.value = "";
  load();
  } catch (err) {
@@ -257,6 +282,22 @@ export default function AdminProductsPage() {
  load();
  } catch (err) {
  setError(err instanceof Error ? err.message : "Could not delete product.");
+ }
+ }
+
+ // Hero picker: at most one product is the home page hero — the server
+ // clears the flag on every other product when one is set.
+ async function setHero(p: Product, hero: boolean) {
+ try {
+ await updateProduct(p.id, { hero });
+ setNotice(
+ hero
+ ? `"${p.name}" is now the hero product on the home page.`
+ : `"${p.name}" is no longer the hero product.`
+ );
+ load();
+ } catch (err) {
+ setError(err instanceof Error ? err.message : "Could not update product.");
  }
  }
 
@@ -320,22 +361,9 @@ export default function AdminProductsPage() {
  // so the dropdown always has options.
  const formCategories = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
 
- return (
- <AdminShell>
- <AdminPageHeader
- title="Products"
- subtitle="Add, edit and price products — changes show in the shop straight away."
- actions={
- <button
- type="button"
- onClick={startAdd}
- className="flex items-center gap-2 rounded-lg bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
- >
- <IconPlus />
- Add product
- </button>
- }
- />
+ // Error/notice banners — shown in both views, above the content.
+ const banners = (
+ <>
  {error && (
  <p className="mb-4 mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
  {error}
@@ -344,6 +372,22 @@ export default function AdminProductsPage() {
  {notice && (
  <p className="mb-4 mt-6 rounded-xl bg-mist p-4 font-semibold">{notice}</p>
  )}
+ </>
+ );
+
+ return (
+ <AdminShell>
+ {showForm ? (
+ <>
+ {/* Form view — the whole screen is the form, with a way back. */}
+ <button
+ type="button"
+ onClick={backToList}
+ className="text-sm font-semibold text-slate transition hover:text-ink"
+ >
+ ← Back to products
+ </button>
+ {banners}
 
  {/* Add / edit form */}
  <form
@@ -387,7 +431,19 @@ export default function AdminProductsPage() {
  </label>
  <label className="text-sm font-semibold">
  Badge (optional)
- <input value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} className={`${inputCls} mt-1`} placeholder="e.g. Best Seller, New" />
+ <select value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} className={`${inputCls} mt-1`}>
+ <option value="">No badge</option>
+ {BADGE_OPTIONS.map((b) => (
+ <option key={b} value={b}>
+ {b}
+ </option>
+ ))}
+ {!BADGE_OPTIONS.includes(form.badge) && form.badge !== "" && (
+ <option key={form.badge} value={form.badge}>
+ {form.badge}
+ </option>
+ )}
+ </select>
  </label>
  <div id="product-image" className="sm:col-span-2">
  <span className="text-sm font-semibold">Product image</span>
@@ -440,13 +496,29 @@ export default function AdminProductsPage() {
  <button type="submit" disabled={saving} className="rounded-lg bg-ink px-6 py-2.5 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
  {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
  </button>
- {editingId && (
- <button type="button" onClick={() => { setEditingId(null); setForm(EMPTY_FORM); }} className="rounded-lg border border-line bg-surface px-6 py-2.5 font-semibold hover:border-ink">
- Cancel edit
+ <button type="button" onClick={backToList} className="rounded-lg border border-line bg-surface px-6 py-2.5 font-semibold hover:border-ink">
+ Cancel{editingId ? " edit" : ""}
  </button>
- )}
  </div>
  </form>
+ </>
+ ) : (
+ <>
+ <AdminPageHeader
+ title="Products"
+ subtitle="Add, edit and price products — changes show in the shop straight away."
+ actions={
+ <button
+ type="button"
+ onClick={startAdd}
+ className="flex items-center gap-2 rounded-lg bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
+ >
+ <IconPlus />
+ Add product
+ </button>
+ }
+ />
+ {banners}
 
  {/* List */}
  {/* Mobile: search stays visible, sort + filters collapse behind one
@@ -518,7 +590,7 @@ export default function AdminProductsPage() {
  ) : visible.length === 0 ? (
  <p className="mt-6 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
  {products.length === 0
- ? "No products yet — add your first product above."
+ ? "No products yet — tap Add product to add your first one."
  : "No products match those filters — try a different search or filter."}
  </p>
  ) : (
@@ -570,13 +642,27 @@ export default function AdminProductsPage() {
  />
  </td>
  <td className="px-4 py-3">
- <div className="flex gap-3">
+ <div className="flex flex-wrap items-center gap-3">
  <button type="button" onClick={() => startEdit(p)} className="font-semibold text-ink hover:underline">
  Edit
  </button>
  <button type="button" onClick={() => void remove(p.id, p.name)} className="font-semibold text-slate hover:text-ink hover:underline">
  Delete
  </button>
+ {p.hero ? (
+ <>
+ <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-extrabold text-copper">
+ ★ Hero
+ </span>
+ <button type="button" onClick={() => void setHero(p, false)} className="font-semibold text-slate hover:text-ink hover:underline">
+ Remove hero
+ </button>
+ </>
+ ) : (
+ <button type="button" onClick={() => void setHero(p, true)} className="font-semibold text-copper hover:underline">
+ Set as hero
+ </button>
+ )}
  </div>
  </td>
  </tr>
@@ -589,6 +675,8 @@ export default function AdminProductsPage() {
  Tip: change a price or stock number in the table and click away — it
  saves automatically.
  </p>
+ </>
+ )}
  </AdminShell>
  );
 }

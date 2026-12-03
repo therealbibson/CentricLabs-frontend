@@ -9,6 +9,8 @@ export interface Product {
   description: string;
   stock: number;
   badge?: string;
+  // The one product shown in the home page hero (at most one is set).
+  hero?: boolean;
   image: string;
 }
 

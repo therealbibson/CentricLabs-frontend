@@ -28,7 +28,10 @@ export default function Home() {
   }, []);
 
   const featured = products.filter((p) => p.badge).slice(0, 4);
-  const heroProduct = products.find((p) => p.badge) ?? products[0];
+  const heroProduct =
+    products.find((p) => p.hero) ??
+    products.find((p) => p.badge) ??
+    products[0];
 
   function submitSearch(e: FormEvent) {
     e.preventDefault();

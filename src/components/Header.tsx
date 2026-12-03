@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
+import Logo from "@/components/Logo";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -106,15 +107,7 @@ export default function Header() {
         <div className="border-b border-line bg-surface/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6">
             <Link href="/" className="flex shrink-0 items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-copper/10 font-display text-lg font-extrabold text-copper ring-1 ring-copper/25"
-              >
-                C
-              </span>
-              <span className="font-display text-xl font-extrabold tracking-tight">
-                CentricLabs
-              </span>
+              <Logo className="h-7 w-auto sm:h-8" />
             </Link>
 
             {/* Pill search — desktop. Submits to the shop page filter. */}

@@ -1,12 +1,11 @@
 import Link from "next/link";
+import Logo from "@/components/Logo";
 
 export default function Footer() {
   return (
     <footer className="mt-20 border-t border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm sm:flex-row sm:px-6">
-        <p className="font-display text-base font-extrabold tracking-tight">
-          CentricLabs
-        </p>
+        <Logo className="h-6 w-auto" />
         <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-slate">
           <Link className="hover:text-ink" href="/shop">
             All products

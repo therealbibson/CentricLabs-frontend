@@ -35,11 +35,26 @@ const EMPTY_FORM: FormState = {
  image: "",
 };
 
+// The 7 catalogue categories — the Add/Edit form falls back to these when
+// the categories fetch returns nothing, so the dropdown always has options.
+const FALLBACK_CATEGORIES = [
+ "Phones",
+ "Laptops & Computers",
+ "Accessories",
+ "Spares",
+ "Gadgets",
+ "Software",
+ "General Goods",
+];
+
 // Image upload limits: originals over 5MB are rejected; anything larger
 // than 1200px on its longest side is downscaled on a canvas and re-encoded
 // as JPEG quality 0.82, then uploaded to Cloudinary — the product stores
-// the returned Cloudinary URL, not a data URI. Pasting an image URL still
-// works as before, and products already stored as data URIs keep rendering.
+// the returned Cloudinary URL. If Cloudinary is not configured on the
+// server, the compressed image is stored with the product as a data URI
+// instead (the original v1 behaviour), so adding products is never
+// blocked on it. Pasting an image URL still works as before, and
+// products already stored as data URIs keep rendering.
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 1200;
 const JPEG_QUALITY = 0.82;
@@ -86,6 +101,7 @@ export default function AdminProductsPage() {
  const [form, setForm] = useState<FormState>(EMPTY_FORM);
  const [saving, setSaving] = useState(false);
  const [imageError, setImageError] = useState("");
+ const [imageNote, setImageNote] = useState("");
  const [imageBusy, setImageBusy] = useState(false);
  const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -116,6 +132,7 @@ export default function AdminProductsPage() {
  });
  setNotice("");
  setImageError("");
+ setImageNote("");
  if (fileInputRef.current) fileInputRef.current.value = "";
  document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
  };
@@ -125,6 +142,7 @@ export default function AdminProductsPage() {
  setForm(EMPTY_FORM);
  setNotice("");
  setImageError("");
+ setImageNote("");
  if (fileInputRef.current) fileInputRef.current.value = "";
  document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
  };
@@ -141,8 +159,10 @@ export default function AdminProductsPage() {
  return;
  }
  setImageBusy(true);
+ // dataUri is kept outside the try so the catch can fall back to it.
+ let dataUri = "";
  try {
- const dataUri = await compressImageFile(file);
+ dataUri = await compressImageFile(file);
  // The compressed JPEG goes to Cloudinary via the backend; the product
  // stores the returned URL, not the data URI.
  const blob = await (await fetch(dataUri)).blob();
@@ -153,8 +173,21 @@ export default function AdminProductsPage() {
  );
  const { url } = await uploadProductImage(compressed);
  setForm((f) => ({ ...f, image: url }));
+ setImageNote("");
  } catch (err) {
- setImageError(err instanceof Error ? err.message : "Could not upload that image — try a different file.");
+ const message =
+ err instanceof Error ? err.message : "Could not upload that image — try a different file.";
+ if (dataUri && message.includes("Cloudinary is not configured")) {
+ // Cloudinary isn't set up on this server yet — keep the compressed
+ // image with the product as a data URI (the original v1 behaviour)
+ // instead of blocking the admin from adding the product.
+ setForm((f) => ({ ...f, image: dataUri }));
+ setImageNote(
+ "Image stored with the product for now — set up Cloudinary and images will load faster."
+ );
+ } else {
+ setImageError(message);
+ }
  } finally {
  setImageBusy(false);
  // Let the admin pick the same file again after removing it.
@@ -165,6 +198,7 @@ export default function AdminProductsPage() {
  function removeImage() {
  setForm((f) => ({ ...f, image: "" }));
  setImageError("");
+ setImageNote("");
  if (fileInputRef.current) fileInputRef.current.value = "";
  }
 
@@ -272,6 +306,11 @@ export default function AdminProductsPage() {
  setStockFilter("all");
  };
 
+ // Categories for the Add/Edit form dropdown — the fetched list, falling
+ // back to the 7 known catalogue categories when the fetch returns empty,
+ // so the dropdown always has options.
+ const formCategories = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+
  return (
  <AdminShell>
  <AdminPageHeader
@@ -312,12 +351,18 @@ export default function AdminProductsPage() {
  </label>
  <label className="text-sm font-semibold">
  Category
- <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`${inputCls} mt-1`} required list="admin-categories" placeholder="e.g. Phones" />
- <datalist id="admin-categories">
- {categories.map((c) => (
- <option key={c} value={c} />
+ <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={`${inputCls} mt-1`} required>
+ {formCategories.map((c) => (
+ <option key={c} value={c}>
+ {c}
+ </option>
  ))}
- </datalist>
+ {!formCategories.includes(form.category) && form.category !== "" && (
+ <option key={form.category} value={form.category}>
+ {form.category}
+ </option>
+ )}
+ </select>
  </label>
  <label className="text-sm font-semibold">
  Price (₦)
@@ -354,6 +399,9 @@ export default function AdminProductsPage() {
  </button>
  </div>
  ) : null}
+ {form.image && imageNote && (
+ <p className="mt-2 text-xs text-slate">{imageNote}</p>
+ )}
  <div className="mt-2 flex flex-wrap items-center gap-3">
  <label className="cursor-pointer rounded-lg border border-line bg-mist px-4 py-2.5 text-sm font-semibold transition hover:border-ink">
  {imageBusy ? "Uploading…" : "Upload image"}
@@ -374,7 +422,7 @@ export default function AdminProductsPage() {
  </p>
  <input
  value={form.image.startsWith("data:") ? "" : form.image}
- onChange={(e) => setForm({ ...form, image: e.target.value })}
+ onChange={(e) => { setForm({ ...form, image: e.target.value }); setImageNote(""); }}
  className={`${inputCls} mt-1`}
  placeholder="https://images.unsplash.com/… or /products/phone.jpg"
  />

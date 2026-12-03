@@ -14,7 +14,9 @@ import { ToastProvider } from "@/context/ToastContext";
 const manrope = Manrope({
   variable: "--font-manrope",
   subsets: ["latin"],
-  weight: ["500", "700", "800"],
+  // 400 is loaded for the "Labs" half of the logo wordmark (weight 400);
+  // the rest of the site uses 500/700/800.
+  weight: ["400", "500", "700", "800"],
 });
 
 const inter = Inter({

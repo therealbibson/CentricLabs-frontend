@@ -99,7 +99,7 @@ export default function AdminBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:right-4 max-lg:top-[4.5rem] max-lg:mt-0">
           <p className="border-b border-line px-4 py-3 text-sm font-extrabold">
             Notifications
           </p>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { AdminOrder, AdminQuote } from "@/lib/admin";
+import Logo from "./Logo";
 
 /* Shared admin UI: status pills, icons and the page header, in the
    CentricLabs admin system (white cards, hairline borders, copper
@@ -172,26 +173,19 @@ export function AdminPageHeader({
   );
 }
 
-/** The CentricLabs wordmark used in the admin shell and login. */
+/** The CentricLabs wordmark used in the admin shell and login — the same
+ *  logo as the shop header (concentric ink rings + copper dot +
+ *  "CentricLabs" in Manrope), with the TECH STORE · LAGOS tagline under
+ *  it in the full version. */
 export function AdminWordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-copper/15 font-display text-lg font-extrabold text-copper"
-      >
-        C
-      </span>
-      <span className="leading-none">
-        <span className="block font-display text-xl font-extrabold tracking-tight">
-          CentricLabs
+    <span className="block leading-none">
+      <Logo className={compact ? "h-6 w-auto" : "h-8 w-auto"} />
+      {!compact && (
+        <span className="mt-1.5 block text-[10px] font-semibold tracking-[0.18em] text-slate">
+          TECH STORE · LAGOS
         </span>
-        {!compact && (
-          <span className="mt-1 block text-[10px] font-semibold tracking-[0.18em] text-slate">
-            TECH STORE · LAGOS
-          </span>
-        )}
-      </span>
+      )}
     </span>
   );
 }

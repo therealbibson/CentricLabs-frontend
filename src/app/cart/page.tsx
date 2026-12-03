@@ -52,17 +52,36 @@ export default function CartPage() {
               </Link>
               <p className="text-sm text-slate">{formatNGN(product.price)} each</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-sm font-semibold">
-                  Qty
-                  <input
-                    type="number"
-                    min={1}
-                    max={product.stock}
-                    value={qty}
-                    onChange={(e) => setQty(product.id, Number(e.target.value) || 1)}
-                    className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-center outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
-                  />
-                </label>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold">Qty</span>
+                  <div className="flex items-center rounded-lg border border-line bg-surface">
+                    <button
+                      type="button"
+                      aria-label={`Decrease quantity of ${product.name}`}
+                      onClick={() => setQty(product.id, qty - 1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-l-lg text-ink transition hover:bg-mist"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
+                        <path d="M5 12h14" />
+                      </svg>
+                    </button>
+                    <span className="w-8 text-center text-sm font-bold" aria-live="polite">
+                      {qty}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Increase quantity of ${product.name}`}
+                      disabled={qty >= product.stock}
+                      onClick={() => setQty(product.id, qty + 1)}
+                      className="flex h-10 w-10 items-center justify-center rounded-r-lg text-ink transition hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="M12 5v14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => remove(product.id)}

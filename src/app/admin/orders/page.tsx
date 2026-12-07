@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader, OrderStatusPill } from "@/components/admin-ui";
 import FilterSheet from "@/components/FilterSheet";
@@ -24,6 +24,7 @@ const STATUSES: AdminOrder["status"][] = [
 export default function AdminOrdersPage() {
  const [orders, setOrders] = useState<AdminOrder[]>([]);
  const [loading, setLoading] = useState(true);
+ const [refreshing, setRefreshing] = useState(false);
  const [error, setError] = useState("");
  const [openId, setOpenId] = useState<string | null>(null);
  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
@@ -34,15 +35,63 @@ export default function AdminOrdersPage() {
  const [methodFilter, setMethodFilter] = useState("all");
  const toast = useToast();
 
- const load = () => {
- setLoading(true);
+ // Orders that arrived after this page first loaded — the "New"
+ // indicator. seenIds is everything on screen at first load; any id
+ // that shows up later is new, and stays marked until the admin taps
+ // "Mark all seen" or reloads the page.
+ const seenIds = useRef(new Set<string>());
+ const loadedRef = useRef(false);
+ const [newIds, setNewIds] = useState<Set<string>>(new Set());
+ const newCount = newIds.size;
+
+ // Background refresh — the list is loaded once on mount, so an order
+ // placed while this page sits open never appears until the data is
+ // fetched again. Refreshing keeps the list on screen (no loading
+ // flash) and runs every minute, plus whenever the tab comes back
+ // into view. Same cadence as the notification bell.
+ const refresh = useCallback(() => {
+ setRefreshing(true);
  void fetchAdminOrders()
- .then(setOrders)
+ .then((fresh) => {
+ setOrders(fresh);
+ // Only mark arrivals once the first load has captured the
+ // baseline — otherwise the first poll would mark everything new.
+ if (loadedRef.current) {
+ setNewIds((prev) => {
+ const next = new Set(prev);
+ for (const o of fresh) {
+ if (!seenIds.current.has(o.id)) next.add(o.id);
+ }
+ return next;
+ });
+ }
+ })
+ .catch((err: Error) => setError(err.message))
+ .finally(() => setRefreshing(false));
+ }, []);
+
+ useEffect(() => {
+ void fetchAdminOrders()
+ .then((fresh) => {
+ setOrders(fresh);
+ seenIds.current = new Set(fresh.map((o) => o.id));
+ loadedRef.current = true;
+ })
  .catch((err: Error) => setError(err.message))
  .finally(() => setLoading(false));
+ const timer = window.setInterval(refresh, 60_000);
+ const onFocus = () => refresh();
+ const onVisible = () => {
+ if (!document.hidden) refresh();
  };
-
- useEffect(load, []);
+ window.addEventListener("focus", onFocus);
+ document.addEventListener("visibilitychange", onVisible);
+ return () => {
+ window.clearInterval(timer);
+ window.removeEventListener("focus", onFocus);
+ document.removeEventListener("visibilitychange", onVisible);
+ };
+ }, [refresh]);
 
  async function changeStatus(order: AdminOrder, status: AdminOrder["status"]) {
  try {
@@ -215,7 +264,28 @@ export default function AdminOrdersPage() {
  </select>
  </label>
  </FilterSheet>
+ <button
+ type="button"
+ onClick={refresh}
+ disabled={loading || refreshing}
+ className="shrink-0 self-end rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:py-2"
+ >
+ {refreshing ? "Refreshing…" : "Refresh"}
+ </button>
  </div>
+ {newCount > 0 && (
+ <p className="mt-4 rounded-xl bg-copper/10 px-4 py-3 text-sm font-semibold text-copper">
+ {newCount} new {newCount === 1 ? "order" : "orders"} since you opened
+ this page ·{" "}
+ <button
+ type="button"
+ onClick={() => setNewIds(new Set())}
+ className="underline"
+ >
+ Mark all seen
+ </button>
+ </p>
+ )}
  {visible.length === 0 ? (
  <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
  No orders match those filters — try a different search or filter.
@@ -226,7 +296,14 @@ export default function AdminOrdersPage() {
  <article key={o.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
- <p className="font-extrabold">{o.id}</p>
+ <p className="font-extrabold">
+ {o.id}{" "}
+ {newIds.has(o.id) && (
+ <span className="ml-1 inline-block rounded-full bg-copper/10 px-2 py-0.5 text-[11px] font-bold text-copper">
+ New
+ </span>
+ )}
+ </p>
  <p className="text-sm text-slate">
  {o.customer.name} · {o.customer.phone} ·{" "}
  {new Date(o.createdAt).toLocaleString("en-NG")}

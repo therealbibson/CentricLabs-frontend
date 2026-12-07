@@ -12,10 +12,11 @@ import {
 } from "@/lib/notifications";
 
 // Admin notification bell — unread count on the bell, newest-first list
-// in a dropdown. Polls every minute so a new order or a transfer claim
-// shows up without a page reload. Tapping an item marks it read (and
-// jumps to Orders when it belongs to one). The panel is capped to the
-// viewport width so it never spills off a phone screen.
+// in a dropdown. Polls every minute so a new order, transfer claim or
+// quote request shows up without a page reload. Tapping an item marks
+// it read (and jumps to Orders for an order, or Quotes for a quote
+// request). The panel is capped to the viewport width so it never
+// spills off a phone screen.
 export default function AdminBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -157,11 +158,18 @@ export default function AdminBell() {
                     </span>
                   </>
                 );
+                // Orders open the orders list; quote requests open the
+                // quotes list; anything else just marks read.
+                const href = n.orderId
+                  ? "/admin/orders"
+                  : n.type === "quote_received"
+                    ? "/admin/quotes"
+                    : null;
                 return (
                   <li key={n.id} className="border-b border-line last:border-0">
-                    {n.orderId ? (
+                    {href ? (
                       <Link
-                        href="/admin/orders"
+                        href={href}
                         onClick={() => {
                           markRead(n);
                           setOpen(false);

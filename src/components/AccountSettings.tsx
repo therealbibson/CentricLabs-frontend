@@ -66,11 +66,50 @@ export default function AccountSettings() {
   const [formErr, setFormErr] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  // Which settings page is open — null means the menu list. Each
+  // item has its own page instead of everything stacked on one.
+  type SettingsPage = "profile" | "password" | "addresses" | "close";
+  const [page, setPage] = useState<SettingsPage | null>(null);
+
   // Close account
   const [closing, setClosing] = useState(false);
   const [closePassword, setClosePassword] = useState("");
   const [closeBusy, setCloseBusy] = useState(false);
   const [closeErr, setCloseErr] = useState("");
+
+  const menuItems: {
+    id: SettingsPage;
+    label: string;
+    hint: string;
+    badge?: string;
+    danger?: boolean;
+  }[] = [
+    {
+      id: "profile",
+      label: "Profile settings",
+      hint: "Your name and phone number",
+    },
+    {
+      id: "password",
+      label: "Change password",
+      hint: "Keep your account secure",
+    },
+    {
+      id: "addresses",
+      label: "Delivery addresses",
+      hint:
+        addresses.length > 0
+          ? `${addresses.length} saved`
+          : "Save your home and office",
+      badge: addresses.length > 0 ? String(addresses.length) : undefined,
+    },
+    {
+      id: "close",
+      label: "Close account",
+      hint: "Delete your account",
+      danger: true,
+    },
+  ];
 
   useEffect(() => {
     void fetchMyAddresses()
@@ -215,16 +254,58 @@ export default function AccountSettings() {
 
   return (
     <div>
-      <h2 className="font-display text-lg font-extrabold">Settings</h2>
-      <p className="mt-1 text-sm text-slate">
-        Your profile, password, delivery addresses and account.
-      </p>
-
-      {/* Profile */}
-      <form
-        onSubmit={(e) => void saveProfile(e)}
-        className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm"
-      >
+      {page === null ? (
+        <>
+          <h2 className="font-display text-lg font-extrabold">Settings</h2>
+          <p className="mt-1 text-sm text-slate">
+            Your profile, password, delivery addresses and account.
+          </p>
+          <nav aria-label="Settings" className="mt-4 space-y-3">
+            {menuItems.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setPage(m.id)}
+                className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-5 py-4 text-left shadow-sm transition hover:border-ink/50"
+              >
+                <span>
+                  <span
+                    className={`block font-bold ${m.danger ? "text-red-700" : ""}`}
+                  >
+                    {m.label}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-slate">
+                    {m.hint}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {m.badge && (
+                    <span className="rounded-full bg-mist px-2 py-0.5 text-[11px] font-bold text-slate">
+                      {m.badge}
+                    </span>
+                  )}
+                  <span aria-hidden="true" className="text-slate">
+                    ›
+                  </span>
+                </span>
+              </button>
+            ))}
+          </nav>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setPage(null)}
+            className="mb-4 text-sm font-semibold text-slate transition hover:text-ink"
+          >
+            ← Settings
+          </button>
+          {page === "profile" && (
+          <form
+            onSubmit={(e) => void saveProfile(e)}
+            className="rounded-2xl border border-line bg-surface p-6 shadow-sm"
+          >
         <h3 className="font-display text-base font-extrabold">
           Profile settings
         </h3>
@@ -282,13 +363,13 @@ export default function AccountSettings() {
         >
           {profileBusy ? "Saving…" : "Save profile"}
         </button>
-      </form>
-
-      {/* Password */}
-      <form
-        onSubmit={(e) => void savePassword(e)}
-        className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm"
-      >
+          </form>
+          )}
+          {page === "password" && (
+          <form
+            onSubmit={(e) => void savePassword(e)}
+            className="rounded-2xl border border-line bg-surface p-6 shadow-sm"
+          >
         <h3 className="font-display text-base font-extrabold">
           Change password
         </h3>
@@ -356,10 +437,10 @@ export default function AccountSettings() {
         >
           {pwBusy ? "Saving…" : "Change password"}
         </button>
-      </form>
-
-      {/* Delivery addresses */}
-      <div className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
+          </form>
+          )}
+          {page === "addresses" && (
+          <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base font-extrabold">
             Delivery addresses
@@ -572,10 +653,10 @@ export default function AccountSettings() {
             </div>
           </form>
         )}
-      </div>
-
-      {/* Close account */}
-      <div className="mt-4 rounded-2xl border border-red-200 bg-surface p-6 shadow-sm">
+          </div>
+          )}
+          {page === "close" && (
+          <div className="rounded-2xl border border-red-200 bg-surface p-6 shadow-sm">
         <h3 className="font-display text-base font-extrabold text-red-700">
           Close account
         </h3>
@@ -632,7 +713,10 @@ export default function AccountSettings() {
             </div>
           </form>
         )}
-      </div>
+          </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { fetchMyOrders, type CustomerOrder } from "@/lib/auth";
 import {
@@ -12,7 +12,7 @@ import {
   type AppNotification,
 } from "@/lib/notifications";
 import { formatNGN } from "@/lib/api";
-import AccountSettings from "@/components/AccountSettings";
+import AccountSettings, { type SettingsPage } from "@/components/AccountSettings";
 
 type Tab = "profile" | "orders" | "notifications" | "settings";
 
@@ -67,12 +67,34 @@ function ProfileSummary({
   );
 }
 
-export default function AccountPage() {
+// The section — and the settings sub-page — live in the URL, so each
+// tap is a real history entry: the phone back button steps back
+// through the account pages instead of jumping out to the store.
+// /account is the menu on phones (profile on desktop);
+// /account?section=orders opens Orders;
+// /account?section=settings&settings=addresses opens that setting.
+function AccountContent() {
   const { customer, isLoggedIn, loading, logout } = useAuth();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("profile");
-  // Phones only: which section is open. Null means the menu list.
-  const [mobileSection, setMobileSection] = useState<Tab | null>(null);
+  const searchParams = useSearchParams();
+  const sectionParam = searchParams.get("section");
+  const tab: Tab =
+    sectionParam === "orders" ||
+    sectionParam === "notifications" ||
+    sectionParam === "settings" ||
+    sectionParam === "profile"
+      ? sectionParam
+      : "profile";
+  const settingsParam = searchParams.get("settings");
+  const settingsPage: SettingsPage | null =
+    settingsParam === "profile" ||
+    settingsParam === "password" ||
+    settingsParam === "addresses" ||
+    settingsParam === "close"
+      ? settingsParam
+      : null;
+  // Phones only: the menu list shows when no section is in the URL.
+  const mobileOpen = searchParams.has("section");
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [error, setError] = useState("");
@@ -130,8 +152,15 @@ export default function AccountPage() {
   }
 
   function openSection(id: Tab) {
-    setTab(id);
-    setMobileSection(id);
+    router.push(`/account?section=${id}`);
+  }
+
+  function openSettingsPage(page: SettingsPage | null) {
+    router.push(
+      page
+        ? `/account?section=settings&settings=${page}`
+        : "/account?section=settings",
+    );
   }
 
   if (loading || !isLoggedIn || !customer) {
@@ -201,7 +230,7 @@ export default function AccountPage() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setTab(m.id)}
+                onClick={() => openSection(m.id)}
                 aria-current={tab === m.id ? "page" : undefined}
                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
                   tab === m.id
@@ -245,7 +274,7 @@ export default function AccountPage() {
         </aside>
 
         {/* Menu list — phones: tap a section to open it. */}
-        {mobileSection === null && (
+        {!mobileOpen && (
           <div className="lg:hidden">
             <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
               <ProfileSummary
@@ -312,12 +341,12 @@ export default function AccountPage() {
 
         {/* Section content — always on desktop, only once opened on phones. */}
         <div
-          className={mobileSection === null ? "hidden lg:block" : "mt-2 lg:mt-0"}
+          className={mobileOpen ? "mt-2 lg:mt-0" : "hidden lg:block"}
         >
-          {mobileSection !== null && (
+          {mobileOpen && (
             <button
               type="button"
-              onClick={() => setMobileSection(null)}
+              onClick={() => router.push("/account")}
               className="mb-4 text-sm font-semibold text-slate transition hover:text-ink lg:hidden"
             >
               ← Account menu
@@ -554,9 +583,27 @@ export default function AccountPage() {
             </div>
           )}
 
-          {tab === "settings" && <AccountSettings />}
+          {tab === "settings" && (
+            <AccountSettings page={settingsPage} onOpenPage={openSettingsPage} />
+          )}
         </div>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() needs a Suspense boundary in the App Router, or the
+// production build fails.
+export default function AccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+          <p className="text-slate">Loading your account…</p>
+        </div>
+      }
+    >
+      <AccountContent />
+    </Suspense>
   );
 }

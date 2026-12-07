@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
-import { getCustomerToken } from "@/lib/auth";
+import { fetchMyAddresses, getCustomerToken, type SavedAddress } from "@/lib/auth";
 import {
   createOrder,
   formatNGN,
@@ -35,6 +35,11 @@ function CheckoutContent() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
+  // Saved delivery addresses, for signed-in customers — the default
+  // is offered first (see Settings), and picking one fills the form.
+  // Null means a new address typed in by hand.
+  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [status, setStatus] = useState<
     "idle" | "sending" | "verifying" | "done" | "error"
@@ -58,6 +63,34 @@ function CheckoutContent() {
       setPhone((v) => v || customer.phone || "");
     }
   }, [customer]);
+
+  // Load saved addresses and offer the default first. Only the
+  // address line is filled automatically — name and phone already
+  // come from the account, and an edit the customer made is never
+  // overwritten.
+  useEffect(() => {
+    if (!customer) return;
+    void fetchMyAddresses()
+      .then((list) => {
+        setAddresses(list);
+        const def = list.find((a) => a.isDefault) ?? list[0];
+        if (!def) return;
+        setSelectedAddress(def.id);
+        setAddress((v) =>
+          v || [def.address, def.city].filter(Boolean).join(", "),
+        );
+      })
+      .catch(() => setAddresses([]));
+  }, [customer]);
+
+  // Picking a saved address is an explicit choice, so it fills name,
+  // phone and address from that address.
+  function chooseAddress(addr: SavedAddress) {
+    setSelectedAddress(addr.id);
+    setName(addr.name);
+    setPhone(addr.phone || "");
+    setAddress([addr.address, addr.city].filter(Boolean).join(", "));
+  }
 
   // The provider redirects back here after payment:
   // /checkout?provider=paystack|flutterwave&reference=…&transaction_id=…
@@ -290,6 +323,64 @@ function CheckoutContent() {
               placeholder="you@example.com"
             />
           </label>
+          {addresses.length > 0 && (
+            <fieldset>
+              <legend className="text-sm font-semibold">
+                Saved addresses
+              </legend>
+              <div className="mt-2 space-y-2">
+                {addresses.map((a) => (
+                  <label
+                    key={a.id}
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm font-semibold transition ${
+                      selectedAddress === a.id
+                        ? "border-copper bg-copper/[0.04] ring-2 ring-copper/15"
+                        : "border-line bg-surface hover:border-ink/50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="delivery-address"
+                      checked={selectedAddress === a.id}
+                      onChange={() => chooseAddress(a)}
+                      className="mt-0.5 accent-copper"
+                    />
+                    <span>
+                      <span className="block">
+                        {a.label}
+                        {a.isDefault && (
+                          <span className="ml-2 rounded-full bg-copper/10 px-2 py-0.5 text-[11px] font-bold text-copper">
+                            Default
+                          </span>
+                        )}
+                      </span>
+                      <span className="mt-0.5 block text-xs font-normal leading-5 text-slate">
+                        {a.name}
+                        {a.phone ? ` · ${a.phone}` : ""} ·{" "}
+                        {[a.address, a.city].filter(Boolean).join(", ")}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                <label
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-semibold transition ${
+                    selectedAddress === null
+                      ? "border-copper bg-copper/[0.04] ring-2 ring-copper/15"
+                      : "border-line bg-surface hover:border-ink/50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="delivery-address"
+                    checked={selectedAddress === null}
+                    onChange={() => setSelectedAddress(null)}
+                    className="accent-copper"
+                  />
+                  Enter a new address
+                </label>
+              </div>
+            </fieldset>
+          )}
           <label className="text-sm font-semibold">
             Delivery address
             <textarea value={address} onChange={(e) => setAddress(e.target.value)} className={`${inputCls} mt-1 min-h-20`} required placeholder="House no, street, area, city, state" />

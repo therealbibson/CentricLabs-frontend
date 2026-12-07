@@ -29,7 +29,19 @@ const ghostButton =
 // have: edit your profile, change your password, keep delivery
 // addresses, and close the account. Each card saves on its own, with
 // its own success or error note.
-export default function AccountSettings() {
+//
+// The open page lives in the URL (see app/account/page.tsx) — null
+// means the menu list — so the phone back button steps back to the
+// Settings menu instead of leaving the account.
+export type SettingsPage = "profile" | "password" | "addresses" | "close";
+
+export default function AccountSettings({
+  page,
+  onOpenPage,
+}: {
+  page: SettingsPage | null;
+  onOpenPage: (page: SettingsPage | null) => void;
+}) {
   const { customer, refresh, logout } = useAuth();
   const router = useRouter();
 
@@ -65,11 +77,6 @@ export default function AccountSettings() {
   const [formBusy, setFormBusy] = useState(false);
   const [formErr, setFormErr] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
-  // Which settings page is open — null means the menu list. Each
-  // item has its own page instead of everything stacked on one.
-  type SettingsPage = "profile" | "password" | "addresses" | "close";
-  const [page, setPage] = useState<SettingsPage | null>(null);
 
   // Close account
   const [closing, setClosing] = useState(false);
@@ -265,7 +272,7 @@ export default function AccountSettings() {
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setPage(m.id)}
+                onClick={() => onOpenPage(m.id)}
                 className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-5 py-4 text-left shadow-sm transition hover:border-ink/50"
               >
                 <span>
@@ -296,7 +303,7 @@ export default function AccountSettings() {
         <>
           <button
             type="button"
-            onClick={() => setPage(null)}
+            onClick={() => onOpenPage(null)}
             className="mb-4 text-sm font-semibold text-slate transition hover:text-ink"
           >
             ← Settings

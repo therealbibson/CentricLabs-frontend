@@ -25,14 +25,53 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-// My account, in three clearly separate places: Profile (who you are),
-// Orders (your order history, on its own), Notifications (order updates
-// and payment confirmations). Nothing is stacked into one long page
-// any more — each tab is one thing, and the history is easy to find.
+// My account, Jumia-style: a menu down the side listing the sections,
+// with the section itself on the right. On a phone the menu is a list
+// first — tap a section to open it, with a back link to the menu — the
+// way Jumia's mobile account works. The menu shows who you are (avatar,
+// name, email); the full details live once, in My Profile.
+function ProfileSummary({
+  name,
+  email,
+  role,
+}: {
+  name: string;
+  email: string;
+  role: string;
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        aria-hidden="true"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-copper/10 font-display text-2xl font-extrabold text-copper ring-1 ring-copper/25"
+      >
+        {initials(name)}
+      </span>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 break-words font-display text-lg font-extrabold leading-6">
+          {name}
+          {role === "super_admin" ? (
+            <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-white">
+              Super admin
+            </span>
+          ) : role === "admin" ? (
+            <span className="rounded-full bg-copper/10 px-2.5 py-0.5 text-xs font-bold text-copper">
+              Admin
+            </span>
+          ) : null}
+        </p>
+        <p className="mt-0.5 break-words text-sm text-slate">{email}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function AccountPage() {
   const { customer, isLoggedIn, loading, logout } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("profile");
+  // Phones only: which section is open. Null means the menu list.
+  const [mobileSection, setMobileSection] = useState<Tab | null>(null);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [error, setError] = useState("");
@@ -84,6 +123,16 @@ export default function AccountPage() {
       .finally(() => setMarkingAll(false));
   }
 
+  function signOut() {
+    logout();
+    router.push("/");
+  }
+
+  function openSection(id: Tab) {
+    setTab(id);
+    setMobileSection(id);
+  }
+
   if (loading || !isLoggedIn || !customer) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
@@ -97,332 +146,413 @@ export default function AccountPage() {
     .filter((o) => o.status !== "cancelled")
     .reduce((s, o) => s + o.total, 0);
   const paidCount = orders.filter((o) => o.paymentStatus === "paid").length;
+  const isAdmin =
+    customer.role === "admin" || customer.role === "super_admin";
+  const memberSince = new Date(customer.createdAt).toLocaleDateString(
+    "en-NG",
+    { day: "numeric", month: "long", year: "numeric" },
+  );
 
-  const tabs: { id: Tab; label: string; badge?: string }[] = [
-    { id: "profile", label: "Profile" },
-    { id: "orders", label: "Orders", badge: String(orders.length) },
+  const menu: {
+    id: Tab;
+    label: string;
+    badge?: string;
+    unreadBadge?: boolean;
+  }[] = [
+    { id: "profile", label: "My Profile" },
+    { id: "orders", label: "My Orders", badge: String(orders.length) },
     {
       id: "notifications",
       label: "Notifications",
       badge: unread > 0 ? `${unread} new` : undefined,
+      unreadBadge: unread > 0,
     },
   ];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-extrabold tracking-tight">
         My account
       </h1>
 
-      {/* Profile header card — who you are, at a glance. */}
-      <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-        <div className="flex flex-wrap items-start gap-4">
-          <span
-            aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-copper/10 font-display text-2xl font-extrabold text-copper ring-1 ring-copper/25"
-          >
-            {initials(customer.name)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 font-display text-xl font-extrabold">
-              {customer.name}
-              {customer.role === "super_admin" ? (
-                <span className="rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-white">
-                  Super admin
-                </span>
-              ) : customer.role === "admin" ? (
-                <span className="rounded-full bg-copper/10 px-2.5 py-0.5 text-xs font-bold text-copper">
-                  Admin
-                </span>
-              ) : null}
-            </p>
-            <p className="mt-1 break-words text-sm text-slate">
-              {customer.email}
-            </p>
-            {customer.phone && (
-              <p className="mt-0.5 text-sm text-slate">{customer.phone}</p>
+      <div className="mt-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+        {/* Sidebar — desktop: who you are, the menu, sign out. */}
+        <aside className="hidden lg:block">
+          <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+            <ProfileSummary
+              name={customer.name}
+              email={customer.email}
+              role={customer.role}
+            />
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="mt-5 block rounded-full bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-ink/90"
+              >
+                Dashboard
+              </Link>
             )}
-            <p className="mt-0.5 text-xs text-slate">
-              Member since{" "}
-              {new Date(customer.createdAt).toLocaleDateString("en-NG", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-            </p>
           </div>
-          {(customer.role === "admin" ||
-            customer.role === "super_admin") && (
-            <Link
-              href="/admin"
-              className="shrink-0 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
-            >
-              Dashboard
-            </Link>
-          )}
-        </div>
 
-        <dl className="mt-6 grid grid-cols-3 divide-x divide-line rounded-xl bg-mist text-center">
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-semibold tracking-wider text-slate">
-              ORDERS
-            </dt>
-            <dd className="mt-0.5 font-display text-xl font-extrabold">
-              {orders.length}
-            </dd>
-          </div>
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-semibold tracking-wider text-slate">
-              TOTAL SPENT
-            </dt>
-            <dd className="mt-0.5 font-display text-xl font-extrabold">
-              {formatNGN(totalSpent)}
-            </dd>
-          </div>
-          <div className="px-2 py-3">
-            <dt className="text-[11px] font-semibold tracking-wider text-slate">
-              PAID
-            </dt>
-            <dd className="mt-0.5 font-display text-xl font-extrabold">
-              {paidCount}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      {/* Tabs — profile, history, notifications each on their own. */}
-      <div
-        role="tablist"
-        aria-label="Account sections"
-        className="mt-8 flex gap-1 overflow-x-auto border-b border-line"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${
-              tab === t.id
-                ? "border-copper text-ink"
-                : "border-transparent text-slate hover:text-ink"
-            }`}
-          >
-            {t.label}
-            {t.badge && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                  t.id === "notifications" && unread > 0
+          <nav aria-label="Account sections" className="mt-4 space-y-1">
+            {menu.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setTab(m.id)}
+                aria-current={tab === m.id ? "page" : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${
+                  tab === m.id
                     ? "bg-copper text-white"
-                    : "bg-mist text-slate"
+                    : "text-ink hover:bg-mist"
                 }`}
               >
-                {t.badge}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+                {m.label}
+                {m.badge && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      tab === m.id
+                        ? "bg-white/20 text-white"
+                        : m.unreadBadge
+                          ? "bg-copper text-white"
+                          : "bg-mist text-slate"
+                    }`}
+                  >
+                    {m.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
 
-      {tab === "profile" && (
-        <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <h2 className="font-display text-lg font-extrabold">
-            Profile details
-          </h2>
-          <dl className="mt-4 space-y-4 text-sm">
-            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
-              <dt className="font-semibold text-slate">Full name</dt>
-              <dd className="font-semibold">{customer.name}</dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
-              <dt className="font-semibold text-slate">Email</dt>
-              <dd className="break-words font-semibold">{customer.email}</dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
-              <dt className="font-semibold text-slate">Phone / WhatsApp</dt>
-              <dd className="font-semibold">{customer.phone || "—"}</dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
-              <dt className="font-semibold text-slate">Account type</dt>
-              <dd className="font-semibold">
-                {customer.role === "super_admin"
-                  ? "Super admin — can manage the store and its admins"
-                  : customer.role === "admin"
-                    ? "Admin — can manage the store"
-                    : "Customer"}
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-2">
-              <dt className="font-semibold text-slate">Member since</dt>
-              <dd className="font-semibold">
-                {new Date(customer.createdAt).toLocaleDateString("en-NG", {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </dd>
-            </div>
-          </dl>
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              router.push("/");
-            }}
-            className="mt-6 rounded-full border border-line px-5 py-2.5 text-sm font-semibold transition hover:border-ink"
-          >
-            Sign out
-          </button>
-        </div>
-      )}
+          <div className="mt-6 space-y-3 border-t border-line pt-6">
+            <Link
+              href="/shop"
+              className="block text-sm font-semibold text-slate transition hover:text-ink"
+            >
+              ← Back to store
+            </Link>
+            <button
+              type="button"
+              onClick={signOut}
+              className="w-full rounded-full border border-line px-5 py-2.5 text-sm font-semibold transition hover:border-ink"
+            >
+              Sign out
+            </button>
+          </div>
+        </aside>
 
-      {tab === "orders" && (
-        <div className="mt-6">
-          <h2 className="font-display text-lg font-extrabold">
-            Order history
-          </h2>
-          <p className="mt-1 text-sm text-slate">
-            Every order you placed, newest first — with its payment and
-            delivery status.
-          </p>
-          {error && (
-            <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
-              {error}
-            </p>
-          )}
-          {ordersLoading ? (
-            <p className="mt-4 text-slate">Loading your orders…</p>
-          ) : orders.length === 0 ? (
-            <div className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
-              <p>You have no orders yet.</p>
+        {/* Menu list — phones: tap a section to open it. */}
+        {mobileSection === null && (
+          <div className="lg:hidden">
+            <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+              <ProfileSummary
+                name={customer.name}
+                email={customer.email}
+                role={customer.role}
+              />
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="mt-5 block rounded-full bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-ink/90"
+                >
+                  Dashboard
+                </Link>
+              )}
+            </div>
+
+            <nav aria-label="Account sections" className="mt-4 space-y-3">
+              {menu.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => openSection(m.id)}
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-5 py-4 text-left text-sm font-semibold shadow-sm transition hover:border-ink/50"
+                >
+                  {m.label}
+                  <span className="flex items-center gap-2">
+                    {m.badge && (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          m.unreadBadge
+                            ? "bg-copper text-white"
+                            : "bg-mist text-slate"
+                        }`}
+                      >
+                        {m.badge}
+                      </span>
+                    )}
+                    <span aria-hidden="true" className="text-slate">
+                      ›
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="mt-6 space-y-3">
               <Link
                 href="/shop"
-                className="mt-3 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+                className="block rounded-2xl border border-line bg-surface px-5 py-4 text-sm font-semibold shadow-sm transition hover:border-ink/50"
               >
-                Start shopping
+                ← Back to store
               </Link>
-            </div>
-          ) : (
-            <ul className="mt-4 space-y-4">
-              {orders.map((o) => (
-                <li
-                  key={o.id}
-                  className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-sm font-semibold">{o.id}</p>
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        o.paymentStatus === "paid"
-                          ? "bg-green-100 text-green-800"
-                          : "bg-mist text-slate"
-                      }`}
-                    >
-                      {o.paymentStatus === "paid" ? "Paid" : "Unpaid"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate">
-                    {new Date(o.createdAt).toLocaleString("en-NG")} ·{" "}
-                    <span className="font-semibold capitalize text-ink">
-                      {o.status}
-                    </span>{" "}
-                    · {o.paymentMethod}
-                  </p>
-                  <ul className="mt-3 space-y-1 text-sm">
-                    {o.items.map((it) => (
-                      <li key={it.id} className="flex justify-between gap-3">
-                        <span>
-                          {it.name} × {it.qty}
-                        </span>
-                        <span className="font-semibold">
-                          {formatNGN(it.price * it.qty)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
-                    <span className="font-bold">Total</span>
-                    <span className="font-display font-extrabold">
-                      {formatNGN(o.total)}
-                    </span>
-                  </p>
-                  {o.paymentMethod === "Bank transfer" &&
-                    o.paymentStatus !== "paid" &&
-                    o.status !== "cancelled" && (
-                      <Link
-                        href={`/checkout/bank-transfer?order=${o.id}`}
-                        className="mt-3 inline-block rounded-full border border-copper px-4 py-2 text-sm font-semibold text-copper transition hover:bg-copper/10"
-                      >
-                        Complete payment
-                      </Link>
-                    )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {tab === "notifications" && (
-        <div className="mt-6">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-extrabold">
-              Notifications
-            </h2>
-            {unread > 0 && (
               <button
                 type="button"
-                onClick={markAllRead}
-                disabled={markingAll}
-                className="text-sm font-bold text-copper transition hover:underline disabled:opacity-50"
+                onClick={signOut}
+                className="w-full rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink"
               >
-                {markingAll ? "Marking…" : "Mark all as read"}
+                Sign out
               </button>
-            )}
+            </div>
           </div>
-          <p className="mt-1 text-sm text-slate">
-            Order updates and payment confirmations. Tap one to mark it
-            read, or mark them all read at once.
-          </p>
-          {notesLoading ? (
-            <p className="mt-4 text-slate">Loading your notifications…</p>
-          ) : notes.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
-              No notifications yet — order updates and payment confirmations
-              will show up here.
-            </p>
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {notes.map((n) => (
-                <li key={n.id}>
+        )}
+
+        {/* Section content — always on desktop, only once opened on phones. */}
+        <div
+          className={mobileSection === null ? "hidden lg:block" : "mt-2 lg:mt-0"}
+        >
+          {mobileSection !== null && (
+            <button
+              type="button"
+              onClick={() => setMobileSection(null)}
+              className="mb-4 text-sm font-semibold text-slate transition hover:text-ink lg:hidden"
+            >
+              ← Account menu
+            </button>
+          )}
+
+          {tab === "profile" && (
+            <div>
+              <h2 className="font-display text-lg font-extrabold">
+                My Profile
+              </h2>
+              <p className="mt-1 text-sm text-slate">
+                Your details, and your shopping at a glance.
+              </p>
+
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold tracking-wider text-slate">
+                    ORDERS
+                  </dt>
+                  <dd className="mt-1 font-display text-2xl font-extrabold">
+                    {orders.length}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold tracking-wider text-slate">
+                    TOTAL SPENT
+                  </dt>
+                  <dd className="mt-1 font-display text-2xl font-extrabold">
+                    {formatNGN(totalSpent)}
+                  </dd>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+                  <dt className="text-[11px] font-semibold tracking-wider text-slate">
+                    PAID ORDERS
+                  </dt>
+                  <dd className="mt-1 font-display text-2xl font-extrabold">
+                    {paidCount}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
+                <h3 className="font-display text-base font-extrabold">
+                  Profile details
+                </h3>
+                <dl className="mt-4 space-y-4 text-sm">
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
+                    <dt className="font-semibold text-slate">Full name</dt>
+                    <dd className="font-semibold">{customer.name}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
+                    <dt className="font-semibold text-slate">Email</dt>
+                    <dd className="break-words font-semibold">
+                      {customer.email}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
+                    <dt className="font-semibold text-slate">
+                      Phone / WhatsApp
+                    </dt>
+                    <dd className="font-semibold">
+                      {customer.phone || "—"}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-line pb-4">
+                    <dt className="font-semibold text-slate">Account type</dt>
+                    <dd className="font-semibold">
+                      {customer.role === "super_admin"
+                        ? "Super admin — can manage the store and its admins"
+                        : customer.role === "admin"
+                          ? "Admin — can manage the store"
+                          : "Customer"}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <dt className="font-semibold text-slate">Member since</dt>
+                    <dd className="font-semibold">{memberSince}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {tab === "orders" && (
+            <div>
+              <h2 className="font-display text-lg font-extrabold">
+                My Orders
+              </h2>
+              <p className="mt-1 text-sm text-slate">
+                Every order you placed, newest first — with its payment and
+                delivery status.
+              </p>
+              {error && (
+                <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+                  {error}
+                </p>
+              )}
+              {ordersLoading ? (
+                <p className="mt-4 text-slate">Loading your orders…</p>
+              ) : orders.length === 0 ? (
+                <div className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+                  <p>You have no orders yet.</p>
+                  <Link
+                    href="/shop"
+                    className="mt-3 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink/90"
+                  >
+                    Start shopping
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-4">
+                  {orders.map((o) => (
+                    <li
+                      key={o.id}
+                      className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-mono text-sm font-semibold">
+                          {o.id}
+                        </p>
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            o.paymentStatus === "paid"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-mist text-slate"
+                          }`}
+                        >
+                          {o.paymentStatus === "paid" ? "Paid" : "Unpaid"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate">
+                        {new Date(o.createdAt).toLocaleString("en-NG")} ·{" "}
+                        <span className="font-semibold capitalize text-ink">
+                          {o.status}
+                        </span>{" "}
+                        · {o.paymentMethod}
+                      </p>
+                      <ul className="mt-3 space-y-1 text-sm">
+                        {o.items.map((it) => (
+                          <li
+                            key={it.id}
+                            className="flex justify-between gap-3"
+                          >
+                            <span>
+                              {it.name} × {it.qty}
+                            </span>
+                            <span className="font-semibold">
+                              {formatNGN(it.price * it.qty)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm">
+                        <span className="font-bold">Total</span>
+                        <span className="font-display font-extrabold">
+                          {formatNGN(o.total)}
+                        </span>
+                      </p>
+                      {o.paymentMethod === "Bank transfer" &&
+                        o.paymentStatus !== "paid" &&
+                        o.status !== "cancelled" && (
+                          <Link
+                            href={`/checkout/bank-transfer?order=${o.id}`}
+                            className="mt-3 inline-block rounded-full border border-copper px-4 py-2 text-sm font-semibold text-copper transition hover:bg-copper/10"
+                          >
+                            Complete payment
+                          </Link>
+                        )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {tab === "notifications" && (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-extrabold">
+                  Notifications
+                </h2>
+                {unread > 0 && (
                   <button
                     type="button"
-                    onClick={() => markRead(n)}
-                    className="block w-full rounded-2xl border border-line bg-surface p-5 text-left shadow-sm transition hover:border-ink/50"
+                    onClick={markAllRead}
+                    disabled={markingAll}
+                    className="text-sm font-bold text-copper transition hover:underline disabled:opacity-50"
                   >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="font-bold leading-5">{n.title}</span>
-                      {!n.read && (
-                        <span
-                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-copper"
-                          aria-label="Unread"
-                        />
-                      )}
-                    </span>
-                    <span className="mt-1 block text-sm leading-6 text-slate">
-                      {n.message}
-                    </span>
-                    <span className="mt-1 block text-xs text-slate">
-                      {new Date(n.createdAt).toLocaleString("en-NG")}
-                    </span>
+                    {markingAll ? "Marking…" : "Mark all as read"}
                   </button>
-                </li>
-              ))}
-            </ul>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-slate">
+                Order updates and payment confirmations. Tap one to mark it
+                read, or mark them all read at once.
+              </p>
+              {notesLoading ? (
+                <p className="mt-4 text-slate">Loading your notifications…</p>
+              ) : notes.length === 0 ? (
+                <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">
+                  No notifications yet — order updates and payment
+                  confirmations will show up here.
+                </p>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {notes.map((n) => (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={() => markRead(n)}
+                        className="block w-full rounded-2xl border border-line bg-surface p-5 text-left shadow-sm transition hover:border-ink/50"
+                      >
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="font-bold leading-5">{n.title}</span>
+                          {!n.read && (
+                            <span
+                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-copper"
+                              aria-label="Unread"
+                            />
+                          )}
+                        </span>
+                        <span className="mt-1 block text-sm leading-6 text-slate">
+                          {n.message}
+                        </span>
+                        <span className="mt-1 block text-xs text-slate">
+                          {new Date(n.createdAt).toLocaleString("en-NG")}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

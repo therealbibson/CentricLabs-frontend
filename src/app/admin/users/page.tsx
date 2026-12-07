@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader } from "@/components/admin-ui";
 import FilterSheet from "@/components/FilterSheet";
@@ -40,6 +40,7 @@ function rowKey(c: Customer): string {
 export default function AdminCustomersPage() {
  const [customers, setCustomers] = useState<Customer[]>([]);
  const [loading, setLoading] = useState(true);
+ const [refreshing, setRefreshing] = useState(false);
  const [error, setError] = useState("");
  const [busyId, setBusyId] = useState<string | null>(null);
  const [query, setQuery] = useState("");
@@ -54,12 +55,34 @@ export default function AdminCustomersPage() {
  const { customer: me } = useAuth();
  const isSuperAdmin = me?.role === "super_admin";
 
+ // Background refresh — the list is loaded once on mount, so a guest
+ // who orders while this page sits open never appears until the data
+ // is fetched again. Refreshing keeps the list on screen (no loading
+ // flash) and runs again whenever the tab comes back into view.
+ const refresh = useCallback(() => {
+ setRefreshing(true);
+ void fetchAdminCustomers()
+ .then(setCustomers)
+ .catch((err: Error) => setError(err.message))
+ .finally(() => setRefreshing(false));
+ }, []);
+
  useEffect(() => {
  void fetchAdminCustomers()
  .then(setCustomers)
  .catch((err: Error) => setError(err.message))
  .finally(() => setLoading(false));
- }, []);
+ const onFocus = () => refresh();
+ const onVisible = () => {
+ if (!document.hidden) refresh();
+ };
+ window.addEventListener("focus", onFocus);
+ document.addEventListener("visibilitychange", onVisible);
+ return () => {
+ window.removeEventListener("focus", onFocus);
+ document.removeEventListener("visibilitychange", onVisible);
+ };
+ }, [refresh]);
 
  async function changeRole(
  c: Customer,
@@ -104,11 +127,15 @@ export default function AdminCustomersPage() {
  // no account to verify, so they show under "All" only.
  const visible = useMemo(() => {
  const q = query.trim().toLowerCase();
+ const qDigits = q.replace(/[^0-9]/g, "");
  const list = customers.filter((c) => {
  if (
  q !== "" &&
  !c.name.toLowerCase().includes(q) &&
- !(c.email ?? "").toLowerCase().includes(q)
+ !(c.email ?? "").toLowerCase().includes(q) &&
+ // Phone numbers are digits — a search for "0803" should find the
+ // guest even when their name and email do not contain it.
+ !(qDigits && (c.phone ?? "").replace(/[^0-9]/g, "").includes(qDigits))
  ) {
  return false;
  }
@@ -198,7 +225,7 @@ export default function AdminCustomersPage() {
  type="search"
  value={query}
  onChange={(e) => setQuery(e.target.value)}
- placeholder="Search name or email…"
+ placeholder="Search name, email or phone…"
  className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
@@ -251,6 +278,14 @@ export default function AdminCustomersPage() {
  </select>
  </label>
  </FilterSheet>
+ <button
+ type="button"
+ onClick={refresh}
+ disabled={loading || refreshing}
+ className="shrink-0 self-end rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:py-2"
+ >
+ {refreshing ? "Refreshing…" : "Refresh"}
+ </button>
  </div>
  {visible.length === 0 ? (
  <p className="mt-4 rounded-2xl border border-line bg-surface p-6 text-slate shadow-sm">

@@ -8,6 +8,7 @@ import { fetchMyOrders, type CustomerOrder } from "@/lib/auth";
 import {
   fetchCustomerNotifications,
   markCustomerNotificationRead,
+  markAllCustomerNotificationsRead,
   type AppNotification,
 } from "@/lib/notifications";
 import { formatNGN } from "@/lib/api";
@@ -37,6 +38,7 @@ export default function AccountPage() {
   const [error, setError] = useState("");
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [notesLoading, setNotesLoading] = useState(true);
+  const [markingAll, setMarkingAll] = useState(false);
 
   useEffect(() => {
     if (!loading && !isLoggedIn) {
@@ -67,6 +69,19 @@ export default function AccountPage() {
       .catch(() => {
         // Read state is cosmetic — a failed mark is ignored silently.
       });
+  }
+
+  function markAllRead() {
+    if (markingAll) return;
+    setMarkingAll(true);
+    void markAllCustomerNotificationsRead()
+      .then(() =>
+        setNotes((prev) => prev.map((n) => ({ ...n, read: true }))),
+      )
+      .catch(() => {
+        // Read state is cosmetic — a failed mark is ignored silently.
+      })
+      .finally(() => setMarkingAll(false));
   }
 
   if (loading || !isLoggedIn || !customer) {
@@ -351,12 +366,24 @@ export default function AccountPage() {
 
       {tab === "notifications" && (
         <div className="mt-6">
-          <h2 className="font-display text-lg font-extrabold">
-            Notifications
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-extrabold">
+              Notifications
+            </h2>
+            {unread > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                disabled={markingAll}
+                className="text-sm font-bold text-copper transition hover:underline disabled:opacity-50"
+              >
+                {markingAll ? "Marking…" : "Mark all as read"}
+              </button>
+            )}
+          </div>
           <p className="mt-1 text-sm text-slate">
             Order updates and payment confirmations. Tap one to mark it
-            read.
+            read, or mark them all read at once.
           </p>
           {notesLoading ? (
             <p className="mt-4 text-slate">Loading your notifications…</p>

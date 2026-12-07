@@ -7,6 +7,7 @@ import {
   fetchAdminNotifications,
   fetchAdminUnreadCount,
   markAdminNotificationRead,
+  markAllAdminNotificationsRead,
   type AppNotification,
 } from "@/lib/notifications";
 
@@ -20,6 +21,7 @@ export default function AdminBell() {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
   const [error, setError] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -81,6 +83,20 @@ export default function AdminBell() {
       });
   }
 
+  function markAllRead() {
+    if (unread === 0 || markingAll) return;
+    setMarkingAll(true);
+    void markAllAdminNotificationsRead()
+      .then(() => {
+        setNotes((prev) => prev.map((n) => ({ ...n, read: true })));
+        setUnread(0);
+      })
+      .catch(() => {
+        // Read state is cosmetic — a failed mark is ignored silently.
+      })
+      .finally(() => setMarkingAll(false));
+  }
+
   return (
     <div ref={panelRef} className="relative">
       <button
@@ -100,9 +116,19 @@ export default function AdminBell() {
 
       {open && (
         <div className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:right-4 max-lg:top-[4.5rem] max-lg:mt-0">
-          <p className="border-b border-line px-4 py-3 text-sm font-extrabold">
-            Notifications
-          </p>
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+            <p className="text-sm font-extrabold">Notifications</p>
+            {unread > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                disabled={markingAll}
+                className="text-xs font-bold text-copper transition hover:underline disabled:opacity-50"
+              >
+                {markingAll ? "Marking…" : "Mark all as read"}
+              </button>
+            )}
+          </div>
           {loading ? (
             <p className="px-4 py-6 text-sm text-slate">Loading…</p>
           ) : error ? (

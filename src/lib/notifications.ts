@@ -56,6 +56,13 @@ export const markAdminNotificationRead = (id: string) =>
     method: "POST",
   });
 
+export const markAllAdminNotificationsRead = () =>
+  notificationFetch<{ read: number }>(
+    "/api/notifications/read-all",
+    getCustomerToken(),
+    { method: "POST" },
+  );
+
 export const fetchCustomerNotifications = () =>
   notificationFetch<AppNotification[]>(
     "/api/notifications",
@@ -65,6 +72,13 @@ export const fetchCustomerNotifications = () =>
 export const markCustomerNotificationRead = (id: string) =>
   notificationFetch<AppNotification>(
     `/api/notifications/${id}/read`,
+    getCustomerToken(),
+    { method: "POST" },
+  );
+
+export const markAllCustomerNotificationsRead = () =>
+  notificationFetch<{ read: number }>(
+    "/api/notifications/read-all",
     getCustomerToken(),
     { method: "POST" },
   );

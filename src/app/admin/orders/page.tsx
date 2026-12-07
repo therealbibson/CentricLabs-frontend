@@ -7,6 +7,7 @@ import FilterSheet from "@/components/FilterSheet";
 import {
   fetchAdminOrders,
   markOrderPaid,
+  deleteAdminOrder,
   updateOrderStatus,
   type AdminOrder,
 } from "@/lib/admin";
@@ -28,6 +29,8 @@ export default function AdminOrdersPage() {
  const [error, setError] = useState("");
  const [openId, setOpenId] = useState<string | null>(null);
  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
+ const [deletingId, setDeletingId] = useState<string | null>(null);
+ const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
  const [query, setQuery] = useState("");
  const [sort, setSort] = useState("date-desc");
  const [statusFilter, setStatusFilter] = useState("all");
@@ -117,6 +120,31 @@ export default function AdminOrdersPage() {
  toast.error(message);
  } finally {
  setMarkingPaidId(null);
+ }
+ }
+
+ // Delete an order outright — test orders that never happened. The
+ // record is gone for good, its stock comes back, and no buyer email
+ // goes out. Two taps: arm, then confirm.
+ async function removeOrder(order: AdminOrder) {
+ setDeletingId(order.id);
+ try {
+ await deleteAdminOrder(order.id);
+ setOrders((prev) => prev.filter((o) => o.id !== order.id));
+ setNewIds((prev) => {
+ const next = new Set(prev);
+ next.delete(order.id);
+ return next;
+ });
+ setConfirmDeleteId(null);
+ toast.success(`Order ${order.id} deleted — stock restored.`);
+ } catch (err) {
+ const message =
+ err instanceof Error ? err.message : "Could not delete order.";
+ setError(message);
+ toast.error(message);
+ } finally {
+ setDeletingId(null);
  }
  }
 
@@ -406,6 +434,39 @@ export default function AdminOrdersPage() {
  </p>
  </div>
  )}
+
+ <div className="mt-3">
+ {confirmDeleteId === o.id ? (
+ <span className="flex flex-wrap items-center gap-2 text-sm">
+ <span className="font-semibold text-red-700">
+ Delete this order for good?
+ </span>
+ <button
+ type="button"
+ disabled={deletingId === o.id}
+ onClick={() => void removeOrder(o)}
+ className="rounded-full bg-red-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-50"
+ >
+ {deletingId === o.id ? "Deleting…" : "Yes, delete"}
+ </button>
+ <button
+ type="button"
+ onClick={() => setConfirmDeleteId(null)}
+ className="rounded-full border border-line px-4 py-2 text-sm font-semibold transition hover:border-ink"
+ >
+ Keep it
+ </button>
+ </span>
+ ) : (
+ <button
+ type="button"
+ onClick={() => setConfirmDeleteId(o.id)}
+ className="text-sm font-semibold text-red-700 transition hover:underline"
+ >
+ Delete order
+ </button>
+ )}
+ </div>
  </article>
  ))}
  </div>

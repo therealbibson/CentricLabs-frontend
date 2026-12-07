@@ -134,11 +134,6 @@ export const markOrderPaid = (id: string) =>
     method: "POST",
   });
 
-// Delete an order outright — for test orders that never happened.
-// Stock comes back and the order's notifications go with it.
-export const deleteAdminOrder = (id: string) =>
-  adminFetch<{ deleted: string }>(`/api/orders/${id}`, { method: "DELETE" });
-
 export const updateQuoteStatus = (id: string, status: AdminQuote["status"]) =>
   adminFetch<{ id: string; status: string }>(`/api/quotes/${id}`, {
     method: "PUT",

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AdminShell from "@/components/AdminShell";
 import {
   IconBox,
@@ -132,7 +132,25 @@ function RevenueChart({ orders }: { orders: AdminOrder[] }) {
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+
+  // Background refresh — the numbers load once on mount, so an order
+  // or quote that arrives while this page sits open never shows up
+  // until the data is fetched again. Refreshing keeps the page on
+  // screen (no loading flash) and runs every minute, plus whenever
+  // the tab comes back into view. Same cadence as the notification
+  // bell and the Orders page.
+  const refresh = useCallback(() => {
+    setRefreshing(true);
+    void fetchAdminStats()
+      .then(setStats)
+      .catch((err: Error) => setError(err.message));
+    void fetchAdminOrders()
+      .then(setOrders)
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setRefreshing(false));
+  }, []);
 
   useEffect(() => {
     void fetchAdminStats()
@@ -141,7 +159,19 @@ export default function AdminDashboardPage() {
     void fetchAdminOrders()
       .then(setOrders)
       .catch((err: Error) => setError(err.message));
-  }, []);
+    const timer = window.setInterval(refresh, 60_000);
+    const onFocus = () => refresh();
+    const onVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [refresh]);
 
   function exportCsv() {
     const csv = buildOrdersCsv(orders);
@@ -201,6 +231,14 @@ export default function AdminDashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={refreshing}
+            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50"
+          >
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
           <button
             type="button"
             onClick={exportCsv}

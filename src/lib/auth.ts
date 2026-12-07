@@ -195,6 +195,75 @@ export const fetchMe = () => authFetch<Customer>("/api/auth/me");
 export const fetchMyOrders = () =>
   authFetch<CustomerOrder[]>("/api/auth/me/orders");
 
+// ---- Settings: your own profile, password, addresses, account ----
+
+export const updateMyProfile = (body: { name: string; phone?: string }) =>
+  authFetch<Customer>("/api/auth/me", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const changeMyPassword = (body: {
+  currentPassword: string;
+  newPassword: string;
+}) =>
+  authFetch<{ token: string; customer: Customer }>(
+    "/api/auth/me/change-password",
+    { method: "POST", body: JSON.stringify(body) },
+  );
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  name: string;
+  phone?: string;
+  address: string;
+  city?: string;
+  isDefault: boolean;
+}
+
+export interface AddressInput {
+  label: string;
+  name: string;
+  phone?: string;
+  address: string;
+  city?: string;
+  isDefault?: boolean;
+}
+
+export const fetchMyAddresses = () =>
+  authFetch<SavedAddress[]>("/api/auth/me/addresses");
+
+export const addMyAddress = (body: AddressInput) =>
+  authFetch<SavedAddress[]>("/api/auth/me/addresses", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+export const updateMyAddress = (id: string, body: AddressInput) =>
+  authFetch<SavedAddress[]>(
+    `/api/auth/me/addresses/${encodeURIComponent(id)}`,
+    { method: "PUT", body: JSON.stringify(body) },
+  );
+
+export const deleteMyAddress = (id: string) =>
+  authFetch<SavedAddress[]>(
+    `/api/auth/me/addresses/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+
+export const setDefaultMyAddress = (id: string) =>
+  authFetch<SavedAddress[]>(
+    `/api/auth/me/addresses/${encodeURIComponent(id)}/default`,
+    { method: "POST" },
+  );
+
+export const closeMyAccount = (body: { password: string }) =>
+  authFetch<{ message: string }>("/api/auth/me", {
+    method: "DELETE",
+    body: JSON.stringify(body),
+  });
+
 // One order by its reference — the bank-transfer page loads it so the
 // buyer sees the true total and the transfer steps live there, not on
 // the checkout page. Guests fetch by the order id itself; a signed-in

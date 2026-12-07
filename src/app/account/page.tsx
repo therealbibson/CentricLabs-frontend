@@ -12,8 +12,9 @@ import {
   type AppNotification,
 } from "@/lib/notifications";
 import { formatNGN } from "@/lib/api";
+import AccountSettings from "@/components/AccountSettings";
 
-type Tab = "profile" | "orders" | "notifications";
+type Tab = "profile" | "orders" | "notifications" | "settings";
 
 function initials(name: string) {
   return name
@@ -167,6 +168,7 @@ export default function AccountPage() {
       badge: unread > 0 ? `${unread} new` : undefined,
       unreadBadge: unread > 0,
     },
+    { id: "settings", label: "Settings" },
   ];
 
   return (
@@ -551,6 +553,8 @@ export default function AccountPage() {
               )}
             </div>
           )}
+
+          {tab === "settings" && <AccountSettings />}
         </div>
       </div>
     </div>

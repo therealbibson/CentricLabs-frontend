@@ -24,6 +24,9 @@ interface AuthContextValue {
   customer: Customer | null;
   isLoggedIn: boolean;
   loading: boolean;
+  // Re-read /api/auth/me and update the customer — after a profile
+  // edit, so the menu and the profile show the new details at once.
+  refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   // Registration creates the account UNVERIFIED and does NOT sign in
   // — the caller shows the code step, then verifyEmail signs in.
@@ -65,6 +68,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       customer,
       isLoggedIn: customer !== null,
       loading,
+      refresh: async () => {
+        const token = getCustomerToken();
+        if (!token) return;
+        try {
+          setCustomer(await fetchMe());
+        } catch {
+          clearCustomerToken();
+          setCustomer(null);
+        }
+      },
       login: async (email, password) => {
         const { token, customer: c } = await loginCustomer({
           email,

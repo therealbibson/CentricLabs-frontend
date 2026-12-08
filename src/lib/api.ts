@@ -1,4 +1,5 @@
 import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, FALLBACK_SERVICES } from "./fallback";
+import { fetchWithRetry } from "./fetchRetry";
 
 export interface Product {
   id: string;
@@ -49,7 +50,7 @@ export interface PublicConfig {
 // Public store configuration — the bank account a transfer goes to and
 // which online providers are connected. No secrets in here by design.
 export async function fetchPublicConfig(): Promise<PublicConfig> {
-  const res = await fetch(`${API_URL}/api/config`, { cache: "no-store" });
+  const res = await fetchWithRetry(`${API_URL}/api/config`, { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load store configuration");
   return (await res.json()) as PublicConfig;
 }
@@ -148,27 +149,59 @@ export async function verifyPayment(
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
-async function getJson<T>(path: string, fallback: T): Promise<T> {
+// Last-good copy of the live catalogue, saved in the browser whenever
+// a fetch succeeds. On a bad connection the shop shows the real
+// products, prices and stock from the last time it loaded — including
+// products added since the samples were written — instead of the
+// embedded samples. Only when there is no saved copy do we fall back
+// to the samples. A failed or full store is swallowed: the shop still
+// works, it just has no last-good copy to fall back on.
+const CACHE_PREFIX = "centriclabs-cache:";
+
+function readCache<T>(key: string): T | null {
   try {
-    const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`API ${res.status}`);
-    return (await res.json()) as T;
+    if (typeof window === "undefined") return null;
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
   } catch {
-    // Backend not running (or unreachable) — render from the embedded
-    // sample catalogue instead of showing an empty shop.
-    return fallback;
+    return null;
+  }
+}
+
+function writeCache<T>(key: string, data: T): void {
+  try {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(data));
+  } catch {
+    // Storage full or unavailable (private mode) — ignore.
+  }
+}
+
+async function getJson<T>(path: string, fallback: T, cacheKey: string): Promise<T> {
+  try {
+    const res = await fetchWithRetry(`${API_URL}${path}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`API ${res.status}`);
+    const data = (await res.json()) as T;
+    writeCache(cacheKey, data);
+    return data;
+  } catch {
+    // Backend unreachable after retries — show the last good data we
+    // actually loaded, not the embedded samples. Only when there is
+    // no saved copy do we fall back to the samples.
+    return readCache<T>(cacheKey) ?? fallback;
   }
 }
 
 export function fetchProducts(): Promise<Product[]> {
-  return getJson<Product[]>("/api/products", FALLBACK_PRODUCTS);
+  return getJson<Product[]>("/api/products", FALLBACK_PRODUCTS, "products");
 }
 
 export async function fetchProduct(
   id: string,
 ): Promise<Product | undefined> {
   try {
-    const res = await fetch(`${API_URL}/api/products/${id}`, {
+    const res = await fetchWithRetry(`${API_URL}/api/products/${id}`, {
       cache: "no-store",
     });
     // A 404 means the product was removed from the catalogue — do NOT
@@ -176,19 +209,25 @@ export async function fetchProduct(
     // show (and sell) on its detail page.
     if (res.status === 404) return undefined;
     if (!res.ok) throw new Error(`API ${res.status}`);
-    return (await res.json()) as Product;
+    const product = (await res.json()) as Product;
+    writeCache(`product:${id}`, product);
+    return product;
   } catch {
-    // Backend unreachable — render from the embedded sample catalogue.
-    return FALLBACK_PRODUCTS.find((p) => p.id === id);
+    // Backend unreachable — show the last good copy of this product,
+    // then the embedded sample.
+    return (
+      readCache<Product>(`product:${id}`) ??
+      FALLBACK_PRODUCTS.find((p) => p.id === id)
+    );
   }
 }
 
 export function fetchCategories(): Promise<string[]> {
-  return getJson<string[]>("/api/categories", FALLBACK_CATEGORIES);
+  return getJson<string[]>("/api/categories", FALLBACK_CATEGORIES, "categories");
 }
 
 export function fetchServices(): Promise<Service[]> {
-  return getJson<Service[]>("/api/services", FALLBACK_SERVICES);
+  return getJson<Service[]>("/api/services", FALLBACK_SERVICES, "services");
 }
 
 export async function createOrder(

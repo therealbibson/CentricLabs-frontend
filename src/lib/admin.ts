@@ -2,6 +2,7 @@
 
 import { API_URL, type Product } from "./api";
 import { getCustomerToken } from "./auth";
+import { fetchWithRetry } from "./fetchRetry";
 
 // Admin API calls use the customer JWT — admins are customer accounts
 // with role "admin" (super admins: "super_admin"), so there is no
@@ -68,14 +69,19 @@ export interface Customer {
 
 async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getCustomerToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(init?.headers ?? {}),
+  };
+  // Reads retry on a dropped connection (a GET is safe to repeat, and
+  // the minute-by-minute refreshes would otherwise flash an error on
+  // every transient drop); writes keep the plain fetch — a dropped
+  // response could mean the server already did the work.
+  const isGet = !init?.method || init.method.toUpperCase() === "GET";
+  const res = isGet
+    ? await fetchWithRetry(`${API_URL}${path}`, { ...init, headers })
+    : await fetch(`${API_URL}${path}`, { ...init, headers });
   if (res.status === 401) {
     throw new Error("Your session expired — please sign in again.");
   }

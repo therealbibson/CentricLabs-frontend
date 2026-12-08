@@ -7,6 +7,8 @@
 // role "admin", so the customer JWT opens /admin too — there is no
 // separate admin login any more.
 
+import { fetchWithRetry } from "./fetchRetry";
+
 export const CUSTOMER_TOKEN_KEY = "centriclabs-customer-token";
 
 const API_URL =
@@ -55,14 +57,18 @@ export function clearCustomerToken() {
 
 async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getCustomerToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(init?.headers ?? {}),
+  };
+  // Reads retry on a dropped connection (a GET is safe to repeat);
+  // writes keep the plain fetch — a dropped response could mean the
+  // server already did the work, so they are never retried here.
+  const isGet = !init?.method || init.method.toUpperCase() === "GET";
+  const res = isGet
+    ? await fetchWithRetry(`${API_URL}${path}`, { ...init, headers })
+    : await fetch(`${API_URL}${path}`, { ...init, headers });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw apiError(data.error ?? `Request failed (${res.status})`, data.code);

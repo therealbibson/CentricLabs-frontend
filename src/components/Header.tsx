@@ -11,7 +11,18 @@ const NAV = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
   { href: "/services", label: "Services" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
+
+function isActivePath(pathname: string, href: string) {
+  if (href === "/") return pathname === "/";
+  if (href === "/cart")
+    return pathname === "/cart" || pathname.startsWith("/checkout");
+  if (href === "/about")
+    return pathname === "/about" || pathname === "/contact";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function HomeIcon() {
   return (
@@ -34,6 +45,16 @@ function ServicesIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[22px] w-[22px]" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M14.5 6.5a4 4 0 0 0-5.6 5L4 16.4V20h3.6l4.9-4.9a4 4 0 0 0 5-5.6L14 12.9l-3.4-3.4 3.9-3Z" />
+    </svg>
+  );
+}
+
+function AboutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-[22px] w-[22px]" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path strokeLinecap="round" d="M12 11v5" />
+      <circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -81,25 +102,10 @@ export default function Header() {
     router.push(q ? `/shop?q=${encodeURIComponent(q)}` : "/shop");
   }
 
-  function isActive(href: string) {
-    if (href === "/") return pathname === "/";
-    if (href === "/cart")
-      return pathname === "/cart" || pathname === "/checkout";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  }
-
-  const bottomNav = [
-    { href: "/", label: "Home", icon: <HomeIcon /> },
-    { href: "/shop", label: "Shop", icon: <ShopIcon /> },
-    { href: "/services", label: "Services", icon: <ServicesIcon /> },
-    { href: "/cart", label: "Cart", icon: <CartIcon /> },
-  ];
-
   return (
-    <>
-      <header className="sticky top-0 z-40">
-        {/* Quiet trust line — the facts a buyer checks first. */}
-        <div className="border-b border-line bg-surface px-4 py-2 text-center text-xs text-slate sm:px-6">
+    <header className="z-40 shrink-0 sm:sticky sm:top-0">
+        {/* Quiet trust line — desktop website chrome; phones use the compact app header. */}
+        <div className="hidden border-b border-line bg-surface px-4 py-2 text-center text-xs text-slate sm:block sm:px-6">
           Lagos, Nigeria · Pay on delivery in Lagos · Every device tested
           before sale
         </div>
@@ -129,14 +135,14 @@ export default function Header() {
               />
             </form>
 
-            <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
+            <nav className="hidden items-center gap-5 md:flex" aria-label="Main">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={pathname === item.href ? "page" : undefined}
+                  aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
                   className={`border-b-2 py-1 text-sm font-semibold ${
-                    pathname === item.href
+                    isActivePath(pathname, item.href)
                       ? "border-copper text-ink"
                       : "border-transparent text-slate hover:text-ink"
                   }`}
@@ -229,16 +235,29 @@ export default function Header() {
             </form>
           )}
         </div>
-      </header>
+    </header>
+  );
+}
 
-      {/* Bottom navigation — mobile only; the desktop header nav stays on desktop. */}
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+export function MobileBottomNav() {
+  const { count } = useCart();
+  const pathname = usePathname();
+  const bottomNav = [
+    { href: "/", label: "Home", icon: <HomeIcon /> },
+    { href: "/shop", label: "Shop", icon: <ShopIcon /> },
+    { href: "/services", label: "Services", icon: <ServicesIcon /> },
+    { href: "/about", label: "About", icon: <AboutIcon /> },
+    { href: "/cart", label: "Cart", icon: <CartIcon /> },
+  ];
+
+  return (
+    <nav
+        className="z-40 shrink-0 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
         aria-label="Store"
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {bottomNav.map((item) => {
-            const active = isActive(item.href);
+            const active = isActivePath(pathname, item.href);
             return (
               <Link
                 key={item.href}
@@ -265,6 +284,5 @@ export default function Header() {
           })}
         </div>
       </nav>
-    </>
   );
 }

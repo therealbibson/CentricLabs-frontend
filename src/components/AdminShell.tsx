@@ -75,7 +75,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             You do not have admin access
           </p>
           <p className="mt-2 text-sm leading-6 text-slate">
-            This area is for CentricLabs admins. You are signed in as{" "}
+            This area is for Centric Labs admins. You are signed in as{" "}
             <span className="font-semibold text-ink">{customer.name}</span> —
             if you should be an admin, ask a super admin to promote
             your account, then come back.
@@ -107,7 +107,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
         <div className="flex items-start justify-between gap-2 px-5 pb-6 pt-7">
-          <Link href="/admin" aria-label="CentricLabs admin dashboard">
+          <Link href="/admin" aria-label="Centric Labs admin dashboard">
             <AdminWordmark />
           </Link>
           <AdminBell />
@@ -178,7 +178,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             >
               <IconArrowLeft className="h-5 w-5" />
             </Link>
-            <Link href="/admin" aria-label="CentricLabs admin dashboard">
+            <Link href="/admin" aria-label="Centric Labs admin dashboard">
               <AdminWordmark compact />
             </Link>
           </div>

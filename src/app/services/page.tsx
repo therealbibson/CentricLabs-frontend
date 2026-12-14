@@ -47,10 +47,10 @@ export default function ServicesPage() {
         Services
       </h1>
       <p className="mt-3 max-w-2xl leading-7 text-slate">
-        Software development, IT consulting, web and mobile applications —
-        built by CentricLabs, from Lagos for clients
-        everywhere. Tell us what you need and we will send a quote within 1
-        business day.
+        Software development, IT consulting, websites, online stores and
+        mobile applications — built by Centric Labs for clients across
+        Nigeria and beyond. Tell us what you need and we will send a quote
+        within 1 business day.
       </p>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -98,7 +98,7 @@ export default function ServicesPage() {
         <h2 className="font-display text-2xl font-extrabold">Request a quote</h2>
         <p className="mt-1 text-sm text-slate">
           No payment needed — this just sends your project details to
-          CentricLabs.
+          Centric Labs.
         </p>
 
         {status === "done" ? (
@@ -107,7 +107,7 @@ export default function ServicesPage() {
             <p className="mt-2 text-sm leading-6">
               Thanks, {name}. Your quote reference is{" "}
               <span className="font-mono font-semibold text-ink">{ref}</span>.
-              CentricLabs will contact you on {phone} within 1 business day.
+              Centric Labs will contact you on {phone} within 1 business day.
             </p>
           </div>
         ) : (
@@ -169,7 +169,8 @@ export default function ServicesPage() {
             </label>
             {status === "error" && (
               <p className="text-sm font-semibold text-red-700 sm:col-span-2">
-                {error} Is the backend running? (http://localhost:4000)
+                {error} Please check your connection and try again, or email
+              centurytech.it@gmail.com.
               </p>
             )}
             <button

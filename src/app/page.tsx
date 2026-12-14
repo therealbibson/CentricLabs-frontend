@@ -46,15 +46,15 @@ export default function Home() {
         <div className="mx-auto grid max-w-6xl animate-fade-up gap-10 rounded-3xl border border-line bg-surface px-6 py-12 shadow-sm sm:px-10 lg:grid-cols-12 lg:px-14 lg:py-16">
           <div className="lg:col-span-7">
             <p className="text-sm font-semibold text-copper">
-              Phones, laptops and spares — Lagos, Nigeria
+              Technology products · Software · IT consulting
             </p>
             <h1 className="mt-4 font-display text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-              Phones, Laptops &amp; Gadgets Built for Lagos
+              Technology for people and businesses.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-7 text-slate">
-              Shop phones, laptops, accessories, spares and gadgets. All
-              devices are quality-tested and backed by a 1-year warranty,
-              delivered across Nigeria.
+              Shop tested phones, laptops, accessories, spares and gadgets —
+              or work with Centric Labs to build software, websites and
+              mobile applications for your business.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -62,13 +62,13 @@ export default function Home() {
                 href="/shop"
                 className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90"
               >
-                Shop Now →
+                Shop products →
               </Link>
               <Link
-                href="/shop?category=Laptops%20%26%20Computers"
+                href="/services"
                 className="rounded-full border border-line bg-surface px-6 py-3 font-semibold hover:border-ink"
               >
-                Explore Laptops
+                Explore services
               </Link>
             </div>
 
@@ -127,13 +127,13 @@ export default function Home() {
       </section>
 
       {/* Trust — one quiet line, no boxes. */}
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-label="Why buy from CentricLabs">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-label="Why choose Centric Labs">
         <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate">
           {[
-            "Pay on delivery in Lagos",
             "Every device tested before sale",
-            "1-year warranty on new devices",
-            "Delivery nationwide, 2–5 working days",
+            "Pay on delivery in Lagos",
+            "Delivery across Nigeria",
+            "Software and IT support",
           ].map((item) => (
             <li key={item} className="flex items-center gap-2">
               <span aria-hidden="true" className="font-bold text-copper">✓</span>
@@ -141,6 +141,30 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* Company pathways — the store and services as one Centric Labs. */}
+      <section className="mx-auto max-w-6xl px-4 pb-14 sm:px-6" aria-label="Centric Labs products and services">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Link href="/shop" className="rounded-2xl border border-line bg-surface p-6 shadow-sm transition hover:border-ink sm:p-8">
+            <span aria-hidden="true" className="block h-0.5 w-8 bg-copper" />
+            <h2 className="mt-5 font-display text-2xl font-extrabold">Buy technology</h2>
+            <p className="mt-2 leading-7 text-slate">
+              Phones, laptops, computers, accessories, spares and gadgets,
+              tested before sale and supported after delivery.
+            </p>
+            <span className="mt-5 inline-block font-semibold text-copper">Shop products →</span>
+          </Link>
+          <Link href="/services" className="rounded-2xl bg-ink p-6 text-white shadow-sm transition hover:bg-ink/95 sm:p-8">
+            <span aria-hidden="true" className="block h-0.5 w-8 bg-copper" />
+            <h2 className="mt-5 font-display text-2xl font-extrabold">Build with Centric Labs</h2>
+            <p className="mt-2 leading-7 text-white/75">
+              Software, websites, online stores, mobile applications and IT
+              consulting for businesses that need practical technology.
+            </p>
+            <span className="mt-5 inline-block font-semibold text-white">Explore services →</span>
+          </Link>
+        </div>
       </section>
 
       {/* Categories — clean pills, scrollable on mobile. */}
@@ -195,11 +219,11 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-3xl font-extrabold tracking-tight">
-              Services, built by developers
+              Digital services for your business
             </h2>
             <p className="mt-2 max-w-2xl text-slate">
-              Software development, IT consulting, web and mobile apps — priced
-              up front, quoted within one business day.
+              Software development, IT consulting, websites, online stores
+              and mobile apps — quoted within one business day.
             </p>
           </div>
           <Link
@@ -238,7 +262,7 @@ export default function Home() {
       {/* Why shop with us — short columns under a small copper rule. */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <h2 className="font-display text-3xl font-extrabold tracking-tight">
-          Why shop with CentricLabs
+          Why choose Centric Labs
         </h2>
         <div className="mt-8 grid gap-8 sm:grid-cols-3">
           {[
@@ -247,12 +271,12 @@ export default function Home() {
               text: "Every phone and laptop is checked — battery health, screen, ports — before it leaves us.",
             },
             {
-              title: "Pay on delivery in Lagos",
-              text: "Order now, pay when it arrives. Bank transfer and online payment (Paystack) coming soon.",
+              title: "Flexible payment",
+              text: "Pay on delivery in Lagos, by bank transfer, or online through the store checkout.",
             },
             {
-              title: "Real support, from a developer",
-              text: "Questions about a device or a project? You talk to the person who built the store — centurytech.it@gmail.com.",
+              title: "Real support",
+              text: "Questions about a device, an order or a project? Contact Centric Labs at centurytech.it@gmail.com.",
             },
           ].map((item) => (
             <div key={item.title}>
@@ -261,6 +285,25 @@ export default function Home() {
               <p className="mt-2 text-sm leading-6 text-slate">{item.text}</p>
             </div>
           ))}
+        </div>
+      </section>
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <div className="rounded-3xl border border-line bg-surface px-6 py-10 text-center shadow-sm sm:px-10">
+          <h2 className="font-display text-3xl font-extrabold tracking-tight">
+            Need help choosing a device or starting a project?
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate">
+            Tell Centric Labs what you need and we will point you to the right
+            product, service or next step.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link href="/contact" className="rounded-full bg-copper px-6 py-3 font-semibold text-white transition hover:bg-copper/90">
+              Contact us
+            </Link>
+            <Link href="/about" className="rounded-full border border-line bg-surface px-6 py-3 font-semibold transition hover:border-ink">
+              About Centric Labs
+            </Link>
+          </div>
         </div>
       </section>
     </div>

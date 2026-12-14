@@ -239,7 +239,7 @@ function CheckoutContent() {
         <p className="mt-3 leading-7 text-slate">
           Thanks, {name}. Your order reference is{" "}
           <span className="font-mono font-semibold text-ink">{orderId}</span>.
-          CentricLabs will call {phone} to confirm delivery.
+          Centric Labs will call {phone} to confirm delivery.
         </p>
         <p className="mt-2 text-sm text-slate">
           Payment method: {paymentMethod}.{" "}

@@ -1,30 +1,63 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import Header from "@/components/Header";
+import { useEffect, useRef, type ReactNode } from "react";
+import Header, { MobileBottomNav } from "@/components/Header";
 import Footer from "@/components/Footer";
 
 /**
- * Shop chrome (header + footer) for every route except /admin*, where
- * the admin has its own full shell (sidebar / bottom nav) and the shop
- * header would clash with it.
+ * Hybrid chrome chosen for Centric Labs:
+ * - Phones get mobile-app UX: compact header, one screen at a time with
+ *   internal scrolling, bottom tab navigation, and no footer.
+ * - Larger screens get the normal website layout: sticky header,
+ *   page scrolling, and the full company footer.
+ * Admin routes keep their own shell.
  */
 export default function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+
+    const hash = window.location.hash;
+    if (hash) {
+      const target = document.querySelector(hash);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
+
+    main.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+
   if (isAdmin) {
-    return <main className="min-h-screen flex-1">{children}</main>;
+    return (
+      <main
+        ref={mainRef}
+        className="h-dvh flex-1 overflow-y-auto overscroll-contain lg:h-auto lg:min-h-screen lg:overflow-visible"
+      >
+        {children}
+      </main>
+    );
   }
 
   return (
-    <>
+    <div className="flex h-dvh flex-col overflow-hidden sm:block sm:h-auto sm:min-h-screen sm:overflow-visible">
       <Header />
-      <main className="flex-1">{children}</main>
-      <Footer />
-      {/* Spacer so the fixed mobile bottom nav never covers the footer. */}
-      <div aria-hidden="true" className="h-16 shrink-0 sm:hidden" />
-    </>
+      <main
+        ref={mainRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:overflow-visible"
+      >
+        {children}
+      </main>
+      <div className="hidden sm:block">
+        <Footer />
+      </div>
+      <MobileBottomNav />
+    </div>
   );
 }

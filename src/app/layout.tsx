@@ -32,9 +32,9 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CentricLabs — Phones, Laptops, Gadgets & Software Services in Lagos",
+  title: "Centric Labs — Technology Products & Digital Services",
   description:
-    "CentricLabs: software development, IT consulting, web and mobile apps, plus phones, laptops, spares, accessories and gadgets — from Lagos, Nigeria.",
+    "Centric Labs supplies phones, laptops, accessories, spares and gadgets, and provides software development, IT consulting, web applications and mobile applications.",
 };
 
 // The shop fetches live catalogue data from the backend API and the header

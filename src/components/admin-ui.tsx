@@ -5,7 +5,7 @@ import type { AdminOrder, AdminQuote } from "@/lib/admin";
 import Logo from "./Logo";
 
 /* Shared admin UI: status pills, icons and the page header, in the
-   CentricLabs admin system (white cards, hairline borders, copper
+   Centric Labs admin system (white cards, hairline borders, copper
    accent on ink). Icons are small inline SVGs — no icon library. */
 
 export function IconGrid({ className = "h-5 w-5" }: { className?: string }) {
@@ -182,9 +182,9 @@ export function AdminPageHeader({
   );
 }
 
-/** The CentricLabs wordmark used in the admin shell and login — the same
+/** The Centric Labs wordmark used in the admin shell and login — the same
  *  logo as the shop header (concentric ink rings + copper dot +
- *  "CentricLabs" in Manrope), with the TECH STORE · LAGOS tagline under
+ *  "Centric Labs" in Manrope), with the TECH STORE · LAGOS tagline under
  *  it in the full version. */
 export function AdminWordmark({ compact = false }: { compact?: boolean }) {
   return (

@@ -55,7 +55,7 @@ export default function RegisterPage() {
 
   async function submitCode(code: string) {
     await verifyEmail(email.trim(), code);
-    toast("Welcome to CentricLabs — your email is verified.", "success");
+    toast("Welcome to Centric Labs — your email is verified.", "success");
     router.push("/account");
   }
 

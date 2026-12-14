@@ -135,7 +135,7 @@ function BankTransferContent() {
             </span>{" "}
             is waiting for your transfer. Transfer the total below using
             your order reference as the narration, then tap "I have
-            transferred" — that places your order, and CentricLabs will
+            transferred" — that places your order, and Centric Labs will
             call {order.customer.phone} to confirm delivery.
           </>
         ) : (
@@ -144,7 +144,7 @@ function BankTransferContent() {
             <span className="font-mono font-semibold text-ink">
               {order.id}
             </span>
-            . CentricLabs will call {order.customer.phone} to confirm
+            . Centric Labs will call {order.customer.phone} to confirm
             delivery.
           </>
         )}

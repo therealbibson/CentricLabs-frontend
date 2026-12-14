@@ -226,7 +226,7 @@ export default function AdminDashboardPage() {
             Dashboard
           </h1>
           <p className="mt-2 text-slate">
-            Here&rsquo;s what&rsquo;s happening with CentricLabs today ·{" "}
+            Here&rsquo;s what&rsquo;s happening with Centric Labs today ·{" "}
             {todayLabel}
           </p>
         </div>

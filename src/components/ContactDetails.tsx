@@ -7,6 +7,7 @@ import {
   type ContactSettings,
 } from "@/lib/api";
 import { phoneHref, socialHref, whatsappHref } from "@/lib/contact";
+import { contactIcons } from "@/components/contact-icons";
 
 export default function ContactDetails() {
   const [contact, setContact] = useState<ContactSettings>(
@@ -29,7 +30,7 @@ export default function ContactDetails() {
       href: socialHref(contact.facebook, "https://facebook.com"),
     },
     {
-      label: "X (Twitter)",
+      label: "X",
       value: contact.x,
       href: socialHref(contact.x, "https://x.com"),
     },
@@ -88,18 +89,23 @@ export default function ContactDetails() {
       <div className="grid gap-4 sm:grid-cols-2">
         {cards.map((card) => (
           <div key={card.label} className="rounded-2xl bg-mist p-6">
-            <p className="text-sm font-semibold text-slate">{card.label}</p>
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-copper shadow-sm">
+                {contactIcons[card.label]}
+              </span>
+              <p className="text-sm font-semibold text-slate">{card.label}</p>
+            </div>
             {card.href ? (
               <a
                 href={card.href}
                 target={card.href.startsWith("http") ? "_blank" : undefined}
                 rel={card.href.startsWith("http") ? "noreferrer" : undefined}
-                className="mt-1 block break-words font-display text-xl font-extrabold text-ink hover:text-copper"
+                className="mt-3 block break-words font-display text-xl font-extrabold text-ink hover:text-copper"
               >
                 {card.value}
               </a>
             ) : (
-              <p className="mt-1 break-words font-display text-xl font-extrabold text-ink">
+              <p className="mt-3 break-words font-display text-xl font-extrabold text-ink">
                 {card.value}
               </p>
             )}
@@ -127,8 +133,9 @@ export default function ContactDetails() {
                 href={social.href}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:border-copper hover:text-copper"
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:border-copper hover:text-copper [&_svg]:h-[18px] [&_svg]:w-[18px]"
               >
+                {contactIcons[social.label]}
                 {social.label}
               </a>
             ))}

@@ -62,6 +62,20 @@ export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
   telegram: "",
 };
 
+// Bank details for receiving payments — managed in Admin → Settings,
+// shown to customers at bank-transfer checkout via /api/config.
+export interface BankSettings {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export const DEFAULT_BANK_SETTINGS: BankSettings = {
+  bankName: "",
+  accountNumber: "",
+  accountName: "",
+};
+
 export interface PublicConfig {
   bank: {
     name: string;

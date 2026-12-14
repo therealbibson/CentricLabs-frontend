@@ -1,6 +1,11 @@
 "use client";
 
-import { API_URL, type ContactSettings, type Product } from "./api";
+import {
+  API_URL,
+  type BankSettings,
+  type ContactSettings,
+  type Product,
+} from "./api";
 import { getCustomerToken } from "./auth";
 import { fetchWithRetry } from "./fetchRetry";
 
@@ -109,6 +114,16 @@ export const fetchContactSettingsAdmin = () =>
   adminFetch<ContactSettings>("/api/admin/contact-settings");
 export const updateContactSettingsAdmin = (body: ContactSettings) =>
   adminFetch<ContactSettings>("/api/admin/contact-settings", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+// Bank details for receiving payments (Admin → Settings). Customers
+// see them at bank-transfer checkout through the public config.
+export const fetchBankSettingsAdmin = () =>
+  adminFetch<BankSettings>("/api/admin/bank-settings");
+export const updateBankSettingsAdmin = (body: BankSettings) =>
+  adminFetch<BankSettings>("/api/admin/bank-settings", {
     method: "PUT",
     body: JSON.stringify(body),
   });

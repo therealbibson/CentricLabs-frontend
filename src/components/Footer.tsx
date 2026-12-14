@@ -10,6 +10,7 @@ import {
   type ContactSettings,
 } from "@/lib/api";
 import { phoneHref, socialHref, whatsappHref } from "@/lib/contact";
+import { contactIcons } from "@/components/contact-icons";
 
 const exploreLinks = [
   { href: "/", label: "Home" },
@@ -54,50 +55,61 @@ export default function Footer() {
             laptops, accessories and gadgets, plus software, websites and
             mobile applications for businesses.
           </p>
-          <div className="mt-5 space-y-2 text-sm">
+          <div className="mt-5 space-y-2.5 text-sm [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0 [&_svg]:text-copper">
             {contact.email && (
               <a
-                className="block break-all font-semibold text-ink hover:text-copper"
+                className="flex items-center gap-2.5 break-all font-semibold text-ink hover:text-copper"
                 href={`mailto:${contact.email}`}
               >
+                {contactIcons.Email}
                 {contact.email}
               </a>
             )}
             {contact.phone && (
               <a
-                className="block font-semibold text-ink hover:text-copper"
+                className="flex items-center gap-2.5 font-semibold text-ink hover:text-copper"
                 href={phoneHref(contact.phone)}
               >
+                {contactIcons.Phone}
                 {contact.phone}
               </a>
             )}
             {contact.whatsapp && (
               <a
-                className="block font-semibold text-ink hover:text-copper"
+                className="flex items-center gap-2.5 font-semibold text-ink hover:text-copper"
                 href={whatsappHref(contact.whatsapp)}
                 target="_blank"
                 rel="noreferrer"
               >
+                {contactIcons.WhatsApp}
                 WhatsApp: {contact.whatsapp}
               </a>
             )}
             {contact.address && (
-              <p className="max-w-sm leading-6 text-slate">{contact.address}</p>
+              <p className="flex max-w-sm items-start gap-2.5 leading-6 text-slate [&_svg]:mt-0.5">
+                {contactIcons.Address}
+                {contact.address}
+              </p>
             )}
             {contact.openingHours && (
-              <p className="text-slate">{contact.openingHours}</p>
+              <p className="flex items-center gap-2.5 text-slate">
+                {contactIcons["Opening hours"]}
+                {contact.openingHours}
+              </p>
             )}
             {socials.length > 0 && (
-              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {socials.map((social) => (
                   <a
                     key={social.label}
                     href={social.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-copper hover:underline"
+                    aria-label={`Centric Labs on ${social.label}`}
+                    title={social.label}
+                    className="grid h-9 w-9 place-items-center rounded-full border border-line text-ink transition hover:border-copper hover:text-copper"
                   >
-                    {social.label}
+                    {contactIcons[social.label]}
                   </a>
                 ))}
               </div>

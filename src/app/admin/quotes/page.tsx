@@ -124,7 +124,7 @@ export default function AdminQuotesPage() {
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search name, phone, email or service…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
  <FilterSheet
@@ -138,7 +138,7 @@ export default function AdminQuotesPage() {
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="date-desc">Date · newest</option>
  <option value="date-asc">Date · oldest</option>
@@ -149,7 +149,7 @@ export default function AdminQuotesPage() {
  <select
  value={statusFilter}
  onChange={(e) => setStatusFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All statuses</option>
  {QUOTE_STATUSES.map((s) => (
@@ -164,7 +164,7 @@ export default function AdminQuotesPage() {
  type="button"
  onClick={refresh}
  disabled={loading || refreshing}
- className="shrink-0 self-end rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:py-2"
+ className="min-h-11 w-full shrink-0 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:w-auto md:self-end md:py-2"
  >
  {refreshing ? "Refreshing…" : "Refresh"}
  </button>
@@ -176,11 +176,11 @@ export default function AdminQuotesPage() {
  ) : (
  <div className="mt-4 space-y-4">
  {visible.map((q) => (
- <article key={q.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+ <article key={q.id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
  <div className="flex flex-wrap items-center justify-between gap-3">
- <div>
- <p className="font-extrabold">{q.id}</p>
- <p className="text-sm text-slate">
+ <div className="min-w-0">
+ <p className="break-all font-extrabold">{q.id}</p>
+ <p className="break-words text-sm leading-6 text-slate">
  {q.name} · {q.phone}
  {q.email ? ` · ${q.email}` : ""} ·{" "}
  {new Date(q.createdAt).toLocaleString("en-NG")}
@@ -191,13 +191,13 @@ export default function AdminQuotesPage() {
  <p className="mt-3 text-sm leading-6">
  <strong>Service:</strong> {q.serviceId}
  </p>
- <p className="mt-1 text-sm leading-6 text-slate">{q.details}</p>
- <div className="mt-4 flex flex-wrap gap-2">
+ <p className="mt-1 break-words text-sm leading-6 text-slate">{q.details}</p>
+ <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
  <button
  type="button"
  onClick={() => void changeStatus(q, "contacted")}
  disabled={q.status !== "new"}
- className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:opacity-40"
+ className="min-h-11 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink/90 disabled:opacity-40"
  >
  Mark as contacted
  </button>
@@ -205,7 +205,7 @@ export default function AdminQuotesPage() {
  type="button"
  onClick={() => void changeStatus(q, "done")}
  disabled={q.status === "done"}
- className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold transition hover:border-ink disabled:opacity-40"
+ className="min-h-11 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-semibold transition hover:border-ink disabled:opacity-40"
  >
  Mark as done
  </button>

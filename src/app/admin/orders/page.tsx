@@ -199,7 +199,7 @@ export default function AdminOrdersPage() {
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search order, name, phone or email…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
  <FilterSheet
@@ -213,7 +213,7 @@ export default function AdminOrdersPage() {
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="date-desc">Date · newest</option>
  <option value="date-asc">Date · oldest</option>
@@ -226,7 +226,7 @@ export default function AdminOrdersPage() {
  <select
  value={statusFilter}
  onChange={(e) => setStatusFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All statuses</option>
  {STATUSES.map((s) => (
@@ -241,7 +241,7 @@ export default function AdminOrdersPage() {
  <select
  value={paymentFilter}
  onChange={(e) => setPaymentFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">Paid &amp; unpaid</option>
  <option value="paid">Paid</option>
@@ -253,7 +253,7 @@ export default function AdminOrdersPage() {
  <select
  value={methodFilter}
  onChange={(e) => setMethodFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All methods</option>
  {methods.map((m) => (
@@ -268,7 +268,7 @@ export default function AdminOrdersPage() {
  type="button"
  onClick={refresh}
  disabled={loading || refreshing}
- className="shrink-0 self-end rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:py-2"
+ className="min-h-11 w-full shrink-0 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:w-auto md:self-end md:py-2"
  >
  {refreshing ? "Refreshing…" : "Refresh"}
  </button>
@@ -293,10 +293,10 @@ export default function AdminOrdersPage() {
  ) : (
  <div className="mt-4 space-y-4">
  {visible.map((o) => (
- <article key={o.id} className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+ <article key={o.id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
  <div className="flex flex-wrap items-center justify-between gap-3">
- <div>
- <p className="font-extrabold">
+ <div className="min-w-0">
+ <p className="break-all font-extrabold">
  {o.id}{" "}
  {newIds.has(o.id) && (
  <span className="ml-1 inline-block rounded-full bg-copper/10 px-2 py-0.5 text-[11px] font-bold text-copper">
@@ -304,12 +304,12 @@ export default function AdminOrdersPage() {
  </span>
  )}
  </p>
- <p className="text-sm text-slate">
+ <p className="break-words text-sm leading-6 text-slate">
  {o.customer.name} · {o.customer.phone} ·{" "}
  {new Date(o.createdAt).toLocaleString("en-NG")}
  </p>
  </div>
- <div className="flex items-center gap-3">
+ <div className="flex flex-wrap items-center gap-2">
  <span className="font-extrabold">{formatNGN(o.total)}</span>
  {o.paymentStatus === "paid" ? (
  <span className="inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
@@ -335,13 +335,13 @@ export default function AdminOrdersPage() {
  <button
  type="button"
  onClick={() => setOpenId(openId === o.id ? null : o.id)}
- className="mt-3 text-sm font-semibold text-ink hover:underline"
+ className="mt-3 min-h-11 text-sm font-semibold text-ink hover:underline"
  >
  {openId === o.id ? "Hide details" : "View details"}
  </button>
 
  {openId === o.id && (
- <div className="mt-3 rounded-xl bg-mist p-4 text-sm leading-6">
+ <div className="mt-3 break-words rounded-xl bg-mist p-4 text-sm leading-6">
  <p>
  <strong>Address:</strong> {o.customer.address}
  </p>
@@ -373,12 +373,12 @@ export default function AdminOrdersPage() {
  </div>
  )}
 
- <label className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">
+ <label className="mt-4 flex flex-col gap-2 text-sm font-semibold sm:flex-row sm:flex-wrap sm:items-center">
  Update status
  <select
  value={o.status}
  onChange={(e) => void changeStatus(o, e.target.value as AdminOrder["status"])}
- className="rounded-lg border border-line bg-surface px-3 py-2 outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
+ className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 sm:w-auto sm:text-sm"
  >
  {STATUSES.map((s) => (
  <option key={s} value={s}>
@@ -397,7 +397,7 @@ export default function AdminOrdersPage() {
  type="button"
  disabled={markingPaidId === o.id}
  onClick={() => void markPaid(o)}
- className="rounded-full bg-green-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-800 disabled:opacity-50"
+ className="min-h-11 w-full rounded-full bg-green-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-800 disabled:opacity-50 sm:w-auto"
  >
  {markingPaidId === o.id ? "Marking paid…" : "Mark as paid"}
  </button>

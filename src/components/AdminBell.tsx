@@ -116,7 +116,7 @@ export default function AdminBell() {
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:right-4 max-lg:top-[4.5rem] max-lg:mt-0">
+        <div className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-lg max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:top-[4.5rem] max-lg:mt-0 max-lg:w-auto">
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <p className="text-sm font-extrabold">Notifications</p>
             {unread > 0 && (
@@ -140,7 +140,7 @@ export default function AdminBell() {
               claims will show up here.
             </p>
           ) : (
-            <ul className="max-h-96 overflow-y-auto">
+            <ul className="max-h-[65dvh] touch-pan-y overflow-y-auto lg:max-h-96">
               {notes.map((n) => {
                 const body = (
                   <>

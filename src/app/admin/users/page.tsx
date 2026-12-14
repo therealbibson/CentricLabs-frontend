@@ -226,7 +226,7 @@ export default function AdminCustomersPage() {
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search name, email or phone…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
  <FilterSheet
@@ -240,7 +240,7 @@ export default function AdminCustomersPage() {
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="default">Default</option>
  <option value="name-asc">Name A–Z</option>
@@ -257,7 +257,7 @@ export default function AdminCustomersPage() {
  <select
  value={roleFilter}
  onChange={(e) => setRoleFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All roles</option>
  <option value="super_admin">Super admin</option>
@@ -270,7 +270,7 @@ export default function AdminCustomersPage() {
  <select
  value={verifiedFilter}
  onChange={(e) => setVerifiedFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">All</option>
  <option value="verified">Verified</option>
@@ -282,7 +282,7 @@ export default function AdminCustomersPage() {
  type="button"
  onClick={refresh}
  disabled={loading || refreshing}
- className="shrink-0 self-end rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:py-2"
+ className="min-h-11 w-full shrink-0 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 md:w-auto md:self-end md:py-2"
  >
  {refreshing ? "Refreshing…" : "Refresh"}
  </button>
@@ -292,7 +292,41 @@ export default function AdminCustomersPage() {
  No customers match those filters — try a different search or filter.
  </p>
  ) : (
- <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm">
+ <>
+ <div className="mt-4 grid gap-3 md:hidden">
+ {visible.map((c) => (
+ <article key={rowKey(c)} className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+ <div className="flex items-start justify-between gap-3">
+ <div className="min-w-0">
+ <h2 className="break-words font-extrabold">{c.name}</h2>
+ {c.email && <p className="mt-1 break-all text-sm text-slate">{c.email}</p>}
+ <p className="mt-1 text-sm text-slate">{c.phone || "No phone"}</p>
+ </div>
+ <span className="shrink-0 rounded-full bg-copper/10 px-2 py-1 text-[11px] font-bold text-copper">{c.registered ? "Account" : "Guest"}</span>
+ </div>
+ <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
+ <div className="rounded-xl bg-mist p-3"><dt className="text-[11px] font-semibold text-slate">Orders</dt><dd className="mt-1 font-extrabold">{c.orders}</dd></div>
+ <div className="rounded-xl bg-mist p-3"><dt className="text-[11px] font-semibold text-slate">Quotes</dt><dd className="mt-1 font-extrabold">{c.quotes}</dd></div>
+ <div className="rounded-xl bg-mist p-3"><dt className="text-[11px] font-semibold text-slate">Spent</dt><dd className="mt-1 break-words text-sm font-extrabold">{formatNGN(c.totalSpent)}</dd></div>
+ </dl>
+ <p className="mt-3 text-xs text-slate">Last seen {new Date(c.lastSeen).toLocaleString("en-NG")}</p>
+ {c.registered && (
+ <div className="mt-3 flex flex-wrap gap-2">
+ <span className="rounded-full bg-mist px-2.5 py-1 text-[11px] font-bold text-slate ring-1 ring-line">{c.role === "super_admin" ? "Super admin" : c.role === "admin" ? "Admin" : "Customer"}</span>
+ <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${c.emailVerified ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{c.emailVerified ? "Verified" : "Not verified"}</span>
+ </div>
+ )}
+ {c.registered && c.id && isSuperAdmin && (
+ <label className="mt-4 block text-sm font-semibold">Change role
+ <select value={c.role ?? "customer"} disabled={busyId === c.id} aria-label={`Change role for ${c.name}`} onChange={(e) => void changeRole(c, e.target.value as "admin" | "super_admin" | "customer")} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-base font-semibold outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:opacity-50">
+ <option value="customer">Customer</option><option value="admin">Admin</option><option value="super_admin">Super admin</option>
+ </select>
+ </label>
+ )}
+ </article>
+ ))}
+ </div>
+ <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm md:block">
  <table className="w-full min-w-[860px] text-left text-sm">
  <thead>
  <tr className="border-b border-line bg-mist text-xs text-slate">
@@ -393,6 +427,7 @@ export default function AdminCustomersPage() {
  </tbody>
  </table>
  </div>
+ </>
  )}
  </>
  )}

@@ -169,7 +169,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       {/* Main column */}
       <div className="min-w-0 flex-1">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 py-2.5 backdrop-blur sm:px-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-1">
             <Link
               href="/shop"
@@ -194,13 +194,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8 sm:px-6 lg:pb-12 lg:pt-10">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:pb-12 lg:pt-10">
           {children}
         </main>
 
         {/* Mobile bottom navigation */}
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
           aria-label="Admin"
         >
           <ul className="grid grid-cols-5">
@@ -212,7 +212,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-semibold transition ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
                       active ? "text-copper" : "text-slate hover:text-ink"
                     }`}
                   >

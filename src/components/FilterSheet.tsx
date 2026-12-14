@@ -106,7 +106,7 @@ export default function FilterSheet({
             onClick={() => setOpen(false)}
             className="absolute inset-0 animate-fade-in cursor-default bg-ink/40"
           />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] animate-sheet-up overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 shadow-lg">
+          <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] animate-sheet-up touch-pan-y overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold">{label}</h2>
               <button

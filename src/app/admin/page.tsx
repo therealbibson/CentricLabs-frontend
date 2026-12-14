@@ -220,9 +220,9 @@ export default function AdminDashboardPage() {
   return (
     <AdminShell>
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl">
             Dashboard
           </h1>
           <p className="mt-2 text-slate">
@@ -230,26 +230,26 @@ export default function AdminDashboardPage() {
             {todayLabel}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-semibold transition hover:border-ink disabled:opacity-50 sm:px-4"
           >
             {refreshing ? "Refreshing…" : "Refresh"}
           </button>
           <button
             type="button"
             onClick={exportCsv}
-            className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-semibold transition hover:border-ink"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-semibold transition hover:border-ink sm:px-4"
           >
             <IconDownload />
             Export CSV
           </button>
           <Link
             href="/admin/products"
-            className="flex items-center gap-2 rounded-lg bg-copper px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
+            className="col-span-2 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-copper px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90 sm:col-span-1"
           >
             <IconPlus />
             Add Product
@@ -264,7 +264,7 @@ export default function AdminDashboardPage() {
       )}
 
       {!stats && !error && (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
@@ -281,20 +281,20 @@ export default function AdminDashboardPage() {
       {stats && (
         <>
           {/* Stat cards */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4 lg:grid-cols-4">
             {statCards.map((card) => {
               const Icon = card.icon;
               return (
                 <Link
                   key={card.label}
                   href={card.href}
-                  className="rounded-2xl border border-line bg-surface p-5 shadow-sm transition-shadow hover:shadow-md"
+                  className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-copper/10 text-copper">
                     <Icon className="h-5 w-5" />
                   </span>
                   <p className="mt-4 text-sm text-slate">{card.label}</p>
-                  <p className="mt-1 font-display text-3xl font-extrabold tracking-tight">
+                  <p className="mt-1 break-words font-display text-xl font-extrabold tracking-tight sm:text-3xl">
                     {card.value}
                   </p>
                 </Link>
@@ -304,7 +304,7 @@ export default function AdminDashboardPage() {
 
           {/* Chart + low stock */}
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
-            <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm lg:col-span-2">
+            <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-extrabold">
                   Revenue — Last 14 days
@@ -318,7 +318,7 @@ export default function AdminDashboardPage() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
+            <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-extrabold">
                   Low-Stock Items

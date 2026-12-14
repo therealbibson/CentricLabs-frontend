@@ -32,18 +32,14 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     }
 
     main.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
 
   if (isAdmin) {
-    return (
-      <main
-        id="app-scroll"
-        ref={mainRef}
-        className="h-dvh flex-1 touch-pan-y overflow-y-auto overscroll-contain lg:h-auto lg:min-h-screen lg:overflow-visible"
-      >
-        {children}
-      </main>
-    );
+    // Admin uses normal document scrolling on every screen size. The
+    // storefront's fixed mobile-app shell made long admin forms and
+    // lists hard to scroll on phones.
+    return <div className="min-h-dvh">{children}</div>;
   }
 
   return (

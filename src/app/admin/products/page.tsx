@@ -322,7 +322,7 @@ export default function AdminProductsPage() {
  }
 
  const inputCls =
- "w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10";
+ "w-full rounded-lg border border-line bg-surface px-4 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 sm:py-2.5 sm:text-sm";
 
  // Search + sort + filter, all client-side on the loaded list.
  const visible = useMemo(() => {
@@ -403,7 +403,7 @@ export default function AdminProductsPage() {
  <form
  id="product-form"
  onSubmit={submit}
- className="mt-6 grid gap-4 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:grid-cols-2"
+ className="mt-6 grid gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:grid-cols-2 sm:p-6"
  >
  <h2 className="text-lg font-extrabold sm:col-span-2">
  {editingId ? "Edit product" : "Add a new product"}
@@ -502,7 +502,7 @@ export default function AdminProductsPage() {
  Description
  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} mt-1 min-h-20`} required />
  </label>
- <div className="sticky bottom-20 z-30 flex gap-3 border-t border-line bg-surface/95 py-3 backdrop-blur sm:col-span-2 lg:static lg:border-0 lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
+ <div className="sticky bottom-24 z-30 flex gap-3 border-t border-line bg-surface/95 py-3 backdrop-blur sm:col-span-2 lg:static lg:border-0 lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
  <button type="submit" disabled={saving} className="rounded-lg bg-ink px-6 py-2.5 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
  {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
  </button>
@@ -521,7 +521,7 @@ export default function AdminProductsPage() {
  <button
  type="button"
  onClick={startAdd}
- className="flex items-center gap-2 rounded-lg bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90"
+ className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-copper px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-copper/90 sm:w-auto"
  >
  <IconPlus />
  Add product
@@ -541,7 +541,7 @@ export default function AdminProductsPage() {
  value={query}
  onChange={(e) => setQuery(e.target.value)}
  placeholder="Search products…"
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none placeholder:text-slate focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  />
  </label>
  <FilterSheet
@@ -555,7 +555,7 @@ export default function AdminProductsPage() {
  <select
  value={sort}
  onChange={(e) => setSort(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="default">Default</option>
  <option value="name-asc">Name A–Z</option>
@@ -571,7 +571,7 @@ export default function AdminProductsPage() {
  <select
  value={categoryFilter}
  onChange={(e) => setCategoryFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="All">All categories</option>
  {categories.map((c) => (
@@ -586,7 +586,7 @@ export default function AdminProductsPage() {
  <select
  value={stockFilter}
  onChange={(e) => setStockFilter(e.target.value)}
- className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-sm font-normal outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
+ className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base font-normal md:text-sm outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 md:py-2"
  >
  <option value="all">In &amp; out of stock</option>
  <option value="in">In stock</option>
@@ -604,7 +604,35 @@ export default function AdminProductsPage() {
  : "No products match those filters — try a different search or filter."}
  </p>
  ) : (
- <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm">
+ <>
+ <div className="mt-4 grid gap-3 md:hidden">
+ {visible.map((p) => (
+ <article key={p.id} className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+ <div className="flex items-start justify-between gap-3">
+ <div className="min-w-0">
+ <h2 className="break-words font-extrabold">{p.name}</h2>
+ <p className="mt-1 text-sm text-slate">{p.category}</p>
+ </div>
+ {p.hero && <span className="shrink-0 rounded-full bg-copper/10 px-2 py-1 text-xs font-extrabold text-copper">★ Hero</span>}
+ </div>
+ <div className="mt-4 grid grid-cols-2 gap-3">
+ <label className="text-sm font-semibold">Price (₦)
+ <input type="number" min={0} defaultValue={p.price} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.price) void quickSave(p, { price: v }); }} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10" aria-label={`Price for ${p.name}`} />
+ </label>
+ <label className="text-sm font-semibold">Stock
+ <input type="number" min={0} defaultValue={p.stock} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.stock) void quickSave(p, { stock: v }); }} className={`mt-1 w-full rounded-lg border bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 ${p.stock <= 5 ? "border-copper font-extrabold" : "border-line"}`} aria-label={`Stock for ${p.name}`} />
+ </label>
+ </div>
+ {p.oldPrice ? <p className="mt-2 text-xs text-slate">Old price: {formatNGN(p.oldPrice)}</p> : null}
+ <div className="mt-4 grid grid-cols-2 gap-2">
+ <button type="button" onClick={() => startEdit(p)} className="min-h-11 rounded-lg bg-ink px-4 text-sm font-semibold text-white">Edit</button>
+ <button type="button" onClick={() => void remove(p.id, p.name)} className="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-slate">Delete</button>
+ <button type="button" onClick={() => void setHero(p, !p.hero)} className="col-span-2 min-h-11 rounded-lg border border-copper/40 px-4 text-sm font-semibold text-copper">{p.hero ? "Remove hero" : "Set as hero"}</button>
+ </div>
+ </article>
+ ))}
+ </div>
+ <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-line bg-surface shadow-sm md:block">
  <table className="w-full min-w-[720px] text-left text-sm">
  <thead>
  <tr className="border-b border-line bg-mist text-xs text-slate">
@@ -680,9 +708,10 @@ export default function AdminProductsPage() {
  </tbody>
  </table>
  </div>
+ </>
  )}
  <p className="mt-3 text-xs text-slate">
- Tip: change a price or stock number in the table and click away — it
+ Tip: change a price or stock number and tap or click away — it
  saves automatically.
  </p>
  </>

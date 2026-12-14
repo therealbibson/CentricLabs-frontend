@@ -49,14 +49,17 @@ export default function ProductCard({
           </span>
         </p>
         <Link href={`/shop/${product.id}`}>
-          <h3 className="mt-2 font-display text-base font-bold leading-snug hover:text-slate sm:text-lg">
+          <h3 className="mt-2 line-clamp-2 font-display text-base font-bold leading-snug hover:text-slate sm:text-lg">
             {product.name}
           </h3>
         </Link>
         <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate">
           {product.description}
         </p>
-        <div className="mt-3 flex flex-wrap items-baseline gap-2">
+        {/* Pinned to the card bottom so price and button line up
+            across a row however long the name/description run. */}
+        <div className="mt-auto pt-3">
+        <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-display text-lg font-extrabold sm:text-xl">
             {formatNGN(product.price)}
           </span>
@@ -75,19 +78,28 @@ export default function ProductCard({
           />
           {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
         </p>
-        {/* Assurance strip — the signature element: trust, stated quietly. */}
+        {/* Assurance strip — the signature element: trust, stated quietly.
+            Digital items get a delivery note instead of a warranty. */}
         <p className="mt-3 border-t border-line pt-3 text-xs text-slate">
           <span aria-hidden="true" className="font-bold text-copper">✓</span>{" "}
-          Tested · 1-year warranty
+          {product.category === "Software" ||
+          product.badge === "Digital Delivery"
+            ? "Delivered digitally"
+            : "Tested · 1-year warranty"}
         </p>
         <button
           type="button"
           onClick={handleAdd}
           disabled={product.stock === 0}
-          className="mt-4 rounded-full border border-copper px-4 py-2.5 text-sm font-semibold text-copper transition hover:bg-copper hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-4 w-full rounded-full border border-copper px-4 py-2.5 text-sm font-semibold text-copper transition hover:bg-copper hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {added ? "Added to cart" : "Add to cart"}
+          {product.stock === 0
+            ? "Out of stock"
+            : added
+              ? "✓ Added to cart"
+              : "Add to cart"}
         </button>
+        </div>
       </div>
     </article>
   );

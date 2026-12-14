@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import { useAuth } from "@/context/AuthContext";
 
 const exploreLinks = [
   { href: "/", label: "Home" },
@@ -17,6 +20,8 @@ const serviceLinks = [
 ];
 
 export default function Footer() {
+  const { isLoggedIn, loading, logout } = useAuth();
+
   return (
     <footer className="mt-20 border-t border-line bg-surface">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-12">
@@ -70,21 +75,61 @@ export default function Footer() {
             Account
           </h2>
           <ul className="mt-4 space-y-2.5 text-sm text-slate">
-            <li>
-              <Link className="hover:text-ink" href="/account">
-                My account
-              </Link>
-            </li>
-            <li>
-              <Link className="hover:text-ink" href="/cart">
-                Cart
-              </Link>
-            </li>
-            <li>
-              <Link className="hover:text-ink" href="/auth/login">
-                Sign in
-              </Link>
-            </li>
+            {isLoggedIn ? (
+              <>
+                <li>
+                  <Link className="hover:text-ink" href="/account">
+                    My account
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    className="hover:text-ink"
+                    href="/account?section=orders"
+                  >
+                    My orders
+                  </Link>
+                </li>
+                <li>
+                  <Link className="hover:text-ink" href="/cart">
+                    Cart
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className="hover:text-ink"
+                    onClick={logout}
+                  >
+                    Sign out
+                  </button>
+                </li>
+              </>
+            ) : loading ? (
+              <li>
+                <Link className="hover:text-ink" href="/cart">
+                  Cart
+                </Link>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <Link className="hover:text-ink" href="/auth/login">
+                    Sign in
+                  </Link>
+                </li>
+                <li>
+                  <Link className="hover:text-ink" href="/auth/register">
+                    Create account
+                  </Link>
+                </li>
+                <li>
+                  <Link className="hover:text-ink" href="/cart">
+                    Cart
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </nav>
       </div>

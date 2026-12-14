@@ -19,8 +19,6 @@ function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href === "/cart")
     return pathname === "/cart" || pathname.startsWith("/checkout");
-  if (href === "/about")
-    return pathname === "/about" || pathname === "/contact";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

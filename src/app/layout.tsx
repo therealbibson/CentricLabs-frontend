@@ -32,9 +32,28 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://centric-labs-frontend.vercel.app"),
   title: "Centric Labs — Technology Products & Digital Services",
   description:
     "Centric Labs supplies phones, laptops, accessories, spares and gadgets, and provides software development, IT consulting, web applications and mobile applications.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "Centric Labs — Technology Products & Digital Services",
+    description:
+      "Phones, laptops and gadgets — plus websites, apps, software and IT consulting for businesses.",
+    url: "/",
+    siteName: "Centric Labs",
+    locale: "en_NG",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Centric Labs — Technology Products & Digital Services",
+    description:
+      "Phones, laptops and gadgets — plus websites, apps, software and IT consulting for businesses.",
+  },
 };
 
 // The shop fetches live catalogue data from the backend API and the header

@@ -37,8 +37,9 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
   if (isAdmin) {
     return (
       <main
+        id="app-scroll"
         ref={mainRef}
-        className="h-dvh flex-1 overflow-y-auto overscroll-contain lg:h-auto lg:min-h-screen lg:overflow-visible"
+        className="h-dvh flex-1 touch-pan-y overflow-y-auto overscroll-contain lg:h-auto lg:min-h-screen lg:overflow-visible"
       >
         {children}
       </main>
@@ -49,8 +50,9 @@ export default function SiteChrome({ children }: { children: ReactNode }) {
     <div className="flex h-dvh flex-col overflow-hidden sm:block sm:h-auto sm:min-h-screen sm:overflow-visible">
       <Header />
       <main
+        id="app-scroll"
         ref={mainRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:overflow-visible"
+        className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain sm:overflow-visible"
       >
         {children}
       </main>

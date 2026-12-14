@@ -103,7 +103,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
   return (
-    <div className="min-h-screen bg-mist lg:flex">
+    <div className="min-h-dvh bg-mist lg:flex lg:min-h-screen">
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
         <div className="flex items-start justify-between gap-2 px-5 pb-6 pt-7">

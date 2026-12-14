@@ -132,6 +132,16 @@ export default function AdminProductsPage() {
  void fetchCategories().then(setCategories);
  }, []);
 
+ // The admin screen scrolls inside #app-scroll on phones. Opening the
+ // Add/Edit form replaces the long product list, so reset that inner
+ // scroll position — otherwise the form can open halfway down with its
+ // first fields above the visible screen.
+ useEffect(() => {
+ const scroller = document.getElementById("app-scroll");
+ scroller?.scrollTo({ top: 0, behavior: "instant" });
+ window.scrollTo({ top: 0, behavior: "instant" });
+ }, [showForm]);
+
  const startEdit = (p: Product) => {
  setEditingId(p.id);
  setForm({
@@ -492,7 +502,7 @@ export default function AdminProductsPage() {
  Description
  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} mt-1 min-h-20`} required />
  </label>
- <div className="flex gap-3 sm:col-span-2">
+ <div className="sticky bottom-20 z-30 flex gap-3 border-t border-line bg-surface/95 py-3 backdrop-blur sm:col-span-2 lg:static lg:border-0 lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
  <button type="submit" disabled={saving} className="rounded-lg bg-ink px-6 py-2.5 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
  {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
  </button>

@@ -117,6 +117,8 @@ export default function AdminProductsPage() {
  const [imageError, setImageError] = useState("");
  const [imageNote, setImageNote] = useState("");
  const [imageBusy, setImageBusy] = useState(false);
+ const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+ const [deletingId, setDeletingId] = useState<string | null>(null);
  const fileInputRef = useRef<HTMLInputElement>(null);
 
  const load = () => {
@@ -284,14 +286,19 @@ export default function AdminProductsPage() {
  }
  }
 
+ // Deletion is confirmed in the page (Delete turns into
+ // "Confirm delete?" + Cancel) rather than a browser dialog.
  async function remove(id: string, name: string) {
- if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+ setDeletingId(id);
  try {
  await deleteProduct(id);
- setNotice("Product deleted.");
+ setConfirmDeleteId(null);
+ setNotice(`"${name}" deleted.`);
  load();
  } catch (err) {
  setError(err instanceof Error ? err.message : "Could not delete product.");
+ } finally {
+ setDeletingId(null);
  }
  }
 
@@ -625,8 +632,18 @@ export default function AdminProductsPage() {
  </div>
  {p.oldPrice ? <p className="mt-2 text-xs text-slate">Old price: {formatNGN(p.oldPrice)}</p> : null}
  <div className="mt-4 grid grid-cols-2 gap-2">
+ {confirmDeleteId === p.id ? (
+ <>
+ <p className="col-span-2 text-sm font-semibold text-red-700">Delete "{p.name}"? This cannot be undone.</p>
+ <button type="button" disabled={deletingId === p.id} onClick={() => void remove(p.id, p.name)} className="min-h-11 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-60">{deletingId === p.id ? "Deleting…" : "Confirm delete"}</button>
+ <button type="button" disabled={deletingId === p.id} onClick={() => setConfirmDeleteId(null)} className="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-slate">Cancel</button>
+ </>
+ ) : (
+ <>
  <button type="button" onClick={() => startEdit(p)} className="min-h-11 rounded-lg bg-ink px-4 text-sm font-semibold text-white">Edit</button>
- <button type="button" onClick={() => void remove(p.id, p.name)} className="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-slate">Delete</button>
+ <button type="button" onClick={() => setConfirmDeleteId(p.id)} className="min-h-11 rounded-lg border border-line px-4 text-sm font-semibold text-slate">Delete</button>
+ </>
+ )}
  <button type="button" onClick={() => void setHero(p, !p.hero)} className="col-span-2 min-h-11 rounded-lg border border-copper/40 px-4 text-sm font-semibold text-copper">{p.hero ? "Remove hero" : "Set as hero"}</button>
  </div>
  </article>
@@ -684,9 +701,21 @@ export default function AdminProductsPage() {
  <button type="button" onClick={() => startEdit(p)} className="font-semibold text-ink hover:underline">
  Edit
  </button>
- <button type="button" onClick={() => void remove(p.id, p.name)} className="font-semibold text-slate hover:text-ink hover:underline">
+ {confirmDeleteId === p.id ? (
+ <>
+ <span className="font-semibold text-red-700">Delete "{p.name}"?</span>
+ <button type="button" disabled={deletingId === p.id} onClick={() => void remove(p.id, p.name)} className="font-semibold text-red-700 hover:underline disabled:opacity-60">
+ {deletingId === p.id ? "Deleting…" : "Confirm delete"}
+ </button>
+ <button type="button" disabled={deletingId === p.id} onClick={() => setConfirmDeleteId(null)} className="font-semibold text-slate hover:text-ink hover:underline">
+ Cancel
+ </button>
+ </>
+ ) : (
+ <button type="button" onClick={() => setConfirmDeleteId(p.id)} className="font-semibold text-slate hover:text-ink hover:underline">
  Delete
  </button>
+ )}
  {p.hero ? (
  <>
  <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-extrabold text-copper">

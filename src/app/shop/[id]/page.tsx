@@ -52,13 +52,13 @@ export default function ProductDetailPage({
         Back to shop
       </Link>
       <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
+        <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-line bg-mist p-4 shadow-sm sm:p-6">
           <Image
             src={product.image}
             alt={product.name}
-            width={800}
-            height={600}
-            className="aspect-[4/3] w-full object-cover"
+            width={1200}
+            height={1200}
+            className="h-auto max-h-[720px] w-full object-contain"
             priority
           />
         </div>

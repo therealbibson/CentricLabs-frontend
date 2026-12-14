@@ -502,11 +502,11 @@ export default function AdminProductsPage() {
  Description
  <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={`${inputCls} mt-1 min-h-20`} required />
  </label>
- <div className="sticky bottom-24 z-30 flex gap-3 border-t border-line bg-surface/95 py-3 backdrop-blur sm:col-span-2 lg:static lg:border-0 lg:bg-transparent lg:py-0 lg:backdrop-blur-none">
- <button type="submit" disabled={saving} className="rounded-lg bg-ink px-6 py-2.5 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
+ <div className="flex gap-3 sm:col-span-2">
+ <button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-ink px-6 py-2.5 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50">
  {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
  </button>
- <button type="button" onClick={backToList} className="rounded-lg border border-line bg-surface px-6 py-2.5 font-semibold hover:border-ink">
+ <button type="button" onClick={backToList} className="min-h-11 rounded-lg border border-line bg-surface px-6 py-2.5 font-semibold hover:border-ink">
  Cancel{editingId ? " edit" : ""}
  </button>
  </div>

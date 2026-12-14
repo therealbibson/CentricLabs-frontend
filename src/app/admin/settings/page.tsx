@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import AdminShell from "@/components/AdminShell";
 import { AdminPageHeader } from "@/components/admin-ui";
 import {
@@ -105,74 +110,138 @@ const bankFields: Array<{
   },
 ];
 
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+// The save result shows in the button itself — Saving…, then a green
+// ✓ Saved (or a red ✗ Not saved) — so it is obvious the change went
+// through without looking at the top of the form.
+function SaveButton({
+  state,
+  idleLabel,
+}: {
+  state: SaveState;
+  idleLabel: string;
+}) {
+  const label =
+    state === "saving"
+      ? "Saving…"
+      : state === "saved"
+        ? "✓ Saved"
+        : state === "error"
+          ? "✗ Not saved — try again"
+          : idleLabel;
+  const colour =
+    state === "saved"
+      ? "bg-green-600 hover:bg-green-600"
+      : state === "error"
+        ? "bg-red-600 hover:bg-red-600"
+        : "bg-ink hover:bg-ink/90";
+  return (
+    <button
+      type="submit"
+      disabled={state === "saving"}
+      aria-live="polite"
+      className={`min-h-11 w-full rounded-lg px-6 py-3 font-semibold text-white transition-colors disabled:opacity-60 sm:w-auto ${colour}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+// Save-state helper: marks saved, then returns the button to its
+// normal label after a few seconds. Editing a field also returns it
+// to normal, so ✓ Saved never sits over unsaved changes.
+function useSaveState() {
+  const [state, setState] = useState<SaveState>("idle");
+  const [error, setError] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  return {
+    state,
+    error,
+    start() {
+      if (timer.current) clearTimeout(timer.current);
+      setError("");
+      setState("saving");
+    },
+    succeed() {
+      setState("saved");
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setState("idle"), 4000);
+    },
+    fail(message: string) {
+      setError(message);
+      setState("error");
+    },
+    edited() {
+      if (timer.current) clearTimeout(timer.current);
+      setError("");
+      setState((current) => (current === "saving" ? current : "idle"));
+    },
+  };
+}
+
 export default function AdminSettingsPage() {
   const [form, setForm] = useState<ContactSettings>(
     DEFAULT_CONTACT_SETTINGS,
   );
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const contactSave = useSaveState();
   const [bankForm, setBankForm] = useState<BankSettings>(
     DEFAULT_BANK_SETTINGS,
   );
   const [bankLoading, setBankLoading] = useState(true);
-  const [bankSaving, setBankSaving] = useState(false);
-  const [bankError, setBankError] = useState("");
-  const [bankNotice, setBankNotice] = useState("");
+  const [bankLoadError, setBankLoadError] = useState("");
+  const bankSave = useSaveState();
 
   useEffect(() => {
     void fetchContactSettingsAdmin()
       .then((settings) =>
         setForm({ ...DEFAULT_CONTACT_SETTINGS, ...settings }),
       )
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error) => setLoadError(err.message))
       .finally(() => setLoading(false));
     void fetchBankSettingsAdmin()
       .then((settings) =>
         setBankForm({ ...DEFAULT_BANK_SETTINGS, ...settings }),
       )
-      .catch((err: Error) => setBankError(err.message))
+      .catch((err: Error) => setBankLoadError(err.message))
       .finally(() => setBankLoading(false));
   }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setSaving(true);
-    setError("");
-    setNotice("");
+    contactSave.start();
     try {
       const saved = await updateContactSettingsAdmin(form);
       setForm({ ...DEFAULT_CONTACT_SETTINGS, ...saved });
-      setNotice(
-        "Contact details saved. They now show on the Contact page and in the desktop footer.",
-      );
+      contactSave.succeed();
     } catch (err) {
-      setError(
+      contactSave.fail(
         err instanceof Error ? err.message : "Could not save contact details.",
       );
-    } finally {
-      setSaving(false);
     }
   }
 
   async function submitBank(event: FormEvent) {
     event.preventDefault();
-    setBankSaving(true);
-    setBankError("");
-    setBankNotice("");
+    bankSave.start();
     try {
       const saved = await updateBankSettingsAdmin(bankForm);
       setBankForm({ ...DEFAULT_BANK_SETTINGS, ...saved });
-      setBankNotice(
-        "Bank details saved. Customers now see this account at bank-transfer checkout.",
-      );
+      bankSave.succeed();
     } catch (err) {
-      setBankError(
+      bankSave.fail(
         err instanceof Error ? err.message : "Could not save bank details.",
       );
-    } finally {
-      setBankSaving(false);
     }
   }
 
@@ -186,14 +255,9 @@ export default function AdminSettingsPage() {
         subtitle="Contact details customers can use to reach Centric Labs, and the bank account they pay into. Leave a contact field blank to hide it."
       />
 
-      {error && (
+      {loadError && (
         <p className="mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className="mt-6 rounded-xl bg-green-50 p-4 font-semibold text-green-800">
-          {notice}
+          Could not load contact details: {loadError}
         </p>
       )}
 
@@ -220,9 +284,10 @@ export default function AdminSettingsPage() {
               <input
                 type={field.type ?? "text"}
                 value={form[field.key]}
-                onChange={(event) =>
-                  setForm({ ...form, [field.key]: event.target.value })
-                }
+                onChange={(event) => {
+                  setForm({ ...form, [field.key]: event.target.value });
+                  contactSave.edited();
+                }}
                 placeholder={field.placeholder}
                 className={inputClass}
               />
@@ -234,25 +299,19 @@ export default function AdminSettingsPage() {
             </label>
           ))}
           <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="min-h-11 w-full rounded-lg bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50 sm:w-auto"
-            >
-              {saving ? "Saving…" : "Save contact details"}
-            </button>
+            <SaveButton state={contactSave.state} idleLabel="Save contact details" />
+            {contactSave.error && (
+              <p className="mt-2 text-sm font-semibold text-red-700">
+                {contactSave.error}
+              </p>
+            )}
           </div>
         </form>
       )}
 
-      {bankError && (
+      {bankLoadError && (
         <p className="mt-6 rounded-xl bg-red-50 p-4 font-semibold text-red-700">
-          {bankError}
-        </p>
-      )}
-      {bankNotice && (
-        <p className="mt-6 rounded-xl bg-green-50 p-4 font-semibold text-green-800">
-          {bankNotice}
+          Could not load bank details: {bankLoadError}
         </p>
       )}
 
@@ -278,12 +337,13 @@ export default function AdminSettingsPage() {
                 type="text"
                 inputMode={field.inputMode}
                 value={bankForm[field.key]}
-                onChange={(event) =>
+                onChange={(event) => {
                   setBankForm({
                     ...bankForm,
                     [field.key]: event.target.value,
-                  })
-                }
+                  });
+                  bankSave.edited();
+                }}
                 placeholder={field.placeholder}
                 className={inputClass}
               />
@@ -295,13 +355,12 @@ export default function AdminSettingsPage() {
             </label>
           ))}
           <div className="sm:col-span-2">
-            <button
-              type="submit"
-              disabled={bankSaving}
-              className="min-h-11 w-full rounded-lg bg-ink px-6 py-3 font-semibold text-white transition hover:bg-ink/90 disabled:opacity-50 sm:w-auto"
-            >
-              {bankSaving ? "Saving…" : "Save bank details"}
-            </button>
+            <SaveButton state={bankSave.state} idleLabel="Save bank details" />
+            {bankSave.error && (
+              <p className="mt-2 text-sm font-semibold text-red-700">
+                {bankSave.error}
+              </p>
+            )}
           </div>
         </form>
       )}

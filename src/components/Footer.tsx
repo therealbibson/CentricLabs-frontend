@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import Logo from "@/components/Logo";
 import { useAuth } from "@/context/AuthContext";
+import {
+  DEFAULT_CONTACT_SETTINGS,
+  fetchContactSettings,
+  type ContactSettings,
+} from "@/lib/api";
+import { phoneHref, socialHref, whatsappHref } from "@/lib/contact";
 
 const exploreLinks = [
   { href: "/", label: "Home" },
@@ -21,6 +28,21 @@ const serviceLinks = [
 
 export default function Footer() {
   const { isLoggedIn, loading, logout } = useAuth();
+  const [contact, setContact] = useState<ContactSettings>(
+    DEFAULT_CONTACT_SETTINGS,
+  );
+
+  useEffect(() => {
+    void fetchContactSettings().then(setContact);
+  }, []);
+
+  const socials = [
+    { label: "Instagram", href: socialHref(contact.instagram, "https://instagram.com") },
+    { label: "Facebook", href: socialHref(contact.facebook, "https://facebook.com") },
+    { label: "X", href: socialHref(contact.x, "https://x.com") },
+    { label: "LinkedIn", href: socialHref(contact.linkedin, "https://linkedin.com/company") },
+    { label: "Telegram", href: socialHref(contact.telegram, "https://t.me") },
+  ].filter((item) => item.href);
 
   return (
     <footer className="mt-20 border-t border-line bg-surface">
@@ -32,12 +54,55 @@ export default function Footer() {
             laptops, accessories and gadgets, plus software, websites and
             mobile applications for businesses.
           </p>
-          <a
-            className="mt-5 inline-block break-all font-semibold text-ink hover:text-copper"
-            href="mailto:centurytech.it@gmail.com"
-          >
-            centurytech.it@gmail.com
-          </a>
+          <div className="mt-5 space-y-2 text-sm">
+            {contact.email && (
+              <a
+                className="block break-all font-semibold text-ink hover:text-copper"
+                href={`mailto:${contact.email}`}
+              >
+                {contact.email}
+              </a>
+            )}
+            {contact.phone && (
+              <a
+                className="block font-semibold text-ink hover:text-copper"
+                href={phoneHref(contact.phone)}
+              >
+                {contact.phone}
+              </a>
+            )}
+            {contact.whatsapp && (
+              <a
+                className="block font-semibold text-ink hover:text-copper"
+                href={whatsappHref(contact.whatsapp)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                WhatsApp: {contact.whatsapp}
+              </a>
+            )}
+            {contact.address && (
+              <p className="max-w-sm leading-6 text-slate">{contact.address}</p>
+            )}
+            {contact.openingHours && (
+              <p className="text-slate">{contact.openingHours}</p>
+            )}
+            {socials.length > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+                {socials.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-copper hover:underline"
+                  >
+                    {social.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <nav className="md:col-span-2" aria-label="Explore Centric Labs">

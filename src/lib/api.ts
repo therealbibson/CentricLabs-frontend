@@ -36,6 +36,32 @@ export interface OrderResponse {
   createdAt: string;
 }
 
+export interface ContactSettings {
+  email: string;
+  phone: string;
+  whatsapp: string;
+  address: string;
+  openingHours: string;
+  instagram: string;
+  facebook: string;
+  x: string;
+  linkedin: string;
+  telegram: string;
+}
+
+export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
+  email: "centurytech.it@gmail.com",
+  phone: "",
+  whatsapp: "",
+  address: "",
+  openingHours: "",
+  instagram: "",
+  facebook: "",
+  x: "",
+  linkedin: "",
+  telegram: "",
+};
+
 export interface PublicConfig {
   bank: {
     name: string;
@@ -45,10 +71,20 @@ export interface PublicConfig {
   };
   payments: { paystack: boolean; flutterwave: boolean };
   notifications: { email: boolean };
+  contact?: ContactSettings;
 }
 
 // Public store configuration — the bank account a transfer goes to and
 // which online providers are connected. No secrets in here by design.
+export async function fetchContactSettings(): Promise<ContactSettings> {
+  try {
+    const config = await fetchPublicConfig();
+    return { ...DEFAULT_CONTACT_SETTINGS, ...(config.contact ?? {}) };
+  } catch {
+    return DEFAULT_CONTACT_SETTINGS;
+  }
+}
+
 export async function fetchPublicConfig(): Promise<PublicConfig> {
   const res = await fetchWithRetry(`${API_URL}/api/config`, { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load store configuration");

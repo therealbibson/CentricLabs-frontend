@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ContactDetails from "@/components/ContactDetails";
 
 export const metadata: Metadata = {
   title: "Contact Centric Labs — Products, Orders & Service Enquiries",
@@ -42,19 +43,7 @@ export default function ContactPage() {
           respond with a clear next step.
         </p>
 
-        <div className="mt-8 rounded-2xl bg-mist p-6">
-          <p className="text-sm font-semibold text-slate">Email</p>
-          <a
-            href="mailto:centurytech.it@gmail.com"
-            className="mt-1 block break-all font-display text-xl font-extrabold text-ink hover:text-copper sm:text-2xl"
-          >
-            centurytech.it@gmail.com
-          </a>
-          <p className="mt-3 text-sm leading-6 text-slate">
-            Include your order reference if your message is about an order.
-            Quote requests are normally answered within one business day.
-          </p>
-        </div>
+        <ContactDetails />
       </section>
 
       <section className="py-14" aria-labelledby="contact-options">

@@ -1,6 +1,6 @@
 "use client";
 
-import { API_URL, type Product } from "./api";
+import { API_URL, type ContactSettings, type Product } from "./api";
 import { getCustomerToken } from "./auth";
 import { fetchWithRetry } from "./fetchRetry";
 
@@ -105,6 +105,13 @@ export const fetchAdminCustomers = () =>
   adminFetch<Customer[]>("/api/admin/customers");
 export const fetchAdminQuotes = () => adminFetch<AdminQuote[]>("/api/admin/quotes");
 export const fetchAdminProducts = () => adminFetch<Product[]>("/api/products");
+export const fetchContactSettingsAdmin = () =>
+  adminFetch<ContactSettings>("/api/admin/contact-settings");
+export const updateContactSettingsAdmin = (body: ContactSettings) =>
+  adminFetch<ContactSettings>("/api/admin/contact-settings", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 
 // Promote a registered customer to admin or super admin, or take it
 // away. Only a super admin can do this — the server refuses plain

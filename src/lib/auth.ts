@@ -274,5 +274,7 @@ export const closeMyAccount = (body: { password: string }) =>
 // buyer sees the true total and the transfer steps live there, not on
 // the checkout page. Guests fetch by the order id itself; a signed-in
 // buyer can only fetch their own order (the server enforces it).
-export const fetchOrder = (id: string) =>
-  authFetch<CustomerOrder>(`/api/orders/${encodeURIComponent(id)}`);
+export const fetchOrder = (id: string, orderToken?: string) =>
+  authFetch<CustomerOrder>(`/api/orders/${encodeURIComponent(id)}`, {
+    headers: orderToken ? { "X-Order-Token": orderToken } : undefined,
+  });

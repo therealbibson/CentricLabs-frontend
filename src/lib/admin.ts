@@ -133,24 +133,24 @@ export const updateBankSettingsAdmin = (body: BankSettings) =>
 // admins with a 403, and refuses to remove the last super admin.
 export const makeAdmin = (id: string) =>
   adminFetch<{ id: string; role: string }>(
-    `/api/admin/customers/${id}/make-admin`,
+    `/api/admin/customers/${encodeURIComponent(id)}/make-admin`,
     { method: "POST" },
   );
 
 export const makeSuperAdmin = (id: string) =>
   adminFetch<{ id: string; role: string }>(
-    `/api/admin/customers/${id}/make-super-admin`,
+    `/api/admin/customers/${encodeURIComponent(id)}/make-super-admin`,
     { method: "POST" },
   );
 
 export const removeAdmin = (id: string) =>
   adminFetch<{ id: string; role: string }>(
-    `/api/admin/customers/${id}/remove-admin`,
+    `/api/admin/customers/${encodeURIComponent(id)}/remove-admin`,
     { method: "POST" },
   );
 
 export const updateOrderStatus = (id: string, status: AdminOrder["status"]) =>
-  adminFetch<{ id: string; status: string }>(`/api/orders/${id}`, {
+  adminFetch<{ id: string; status: string }>(`/api/orders/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: JSON.stringify({ status }),
   });
@@ -158,12 +158,12 @@ export const updateOrderStatus = (id: string, status: AdminOrder["status"]) =>
 // Bank transfer / pay on delivery: the admin records that the money
 // arrived. The buyer is told their payment is confirmed.
 export const markOrderPaid = (id: string) =>
-  adminFetch<AdminOrder>(`/api/admin/orders/${id}/mark-paid`, {
+  adminFetch<AdminOrder>(`/api/admin/orders/${encodeURIComponent(id)}/mark-paid`, {
     method: "POST",
   });
 
 export const updateQuoteStatus = (id: string, status: AdminQuote["status"]) =>
-  adminFetch<{ id: string; status: string }>(`/api/quotes/${id}`, {
+  adminFetch<{ id: string; status: string }>(`/api/quotes/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: JSON.stringify({ status }),
   });
@@ -217,10 +217,10 @@ export async function uploadProductImage(file: File): Promise<{ url: string }> {
 }
 
 export const updateProduct = (id: string, body: Partial<Product>) =>
-  adminFetch<Product>(`/api/products/${id}`, {
+  adminFetch<Product>(`/api/products/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: JSON.stringify(body),
   });
 
 export const deleteProduct = (id: string) =>
-  adminFetch<{ deleted: string }>(`/api/products/${id}`, { method: "DELETE" });
+  adminFetch<{ deleted: string }>(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });

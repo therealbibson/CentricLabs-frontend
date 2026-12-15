@@ -17,6 +17,7 @@ export default function ProductDetailPage({
   const [product, setProduct] = useState<Product | null | undefined>(undefined);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [portraitSrc, setPortraitSrc] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchProduct(id).then((p) => setProduct(p ?? null));
@@ -46,19 +47,35 @@ export default function ProductDetailPage({
     window.setTimeout(() => setAdded(false), 1500);
   };
 
+  const isPortrait = portraitSrc === product.image;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <Link href="/shop" className="font-semibold text-ink hover:underline">
         Back to shop
       </Link>
-      <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-line bg-mist p-4 shadow-sm sm:p-6">
+      <div className="mt-6 grid gap-8 md:grid-cols-2 md:items-start lg:gap-12">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-sm sm:aspect-[5/4] md:sticky md:top-24">
           <Image
             src={product.image}
             alt={product.name}
-            width={1200}
-            height={1200}
-            className="h-auto max-h-[720px] w-full object-contain"
+            fill
+            sizes="(min-width: 1024px) 540px, (min-width: 768px) 46vw, 100vw"
+            className={
+              isPortrait
+                ? "object-contain p-4"
+                : "object-cover object-center"
+            }
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (
+                img.naturalWidth &&
+                img.naturalHeight &&
+                img.naturalHeight > img.naturalWidth * 1.05
+              ) {
+                setPortraitSrc(product.image);
+              }
+            }}
             priority
           />
         </div>

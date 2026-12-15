@@ -17,7 +17,11 @@ export default function ProductDetailPage({
   const [product, setProduct] = useState<Product | null | undefined>(undefined);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
-  const [portraitSrc, setPortraitSrc] = useState<string | null>(null);
+  const [imageSize, setImageSize] = useState<{
+    src: string;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     void fetchProduct(id).then((p) => setProduct(p ?? null));
@@ -50,7 +54,17 @@ export default function ProductDetailPage({
     window.setTimeout(() => setAdded(false), 1500);
   };
 
-  const isPortrait = portraitSrc === product.image;
+  const measured =
+    imageSize && imageSize.src === product.image ? imageSize : null;
+  const ratio = measured ? measured.width / measured.height : null;
+  const isExtreme = ratio !== null && (ratio < 0.85 || ratio > 1.85);
+  const frameAspect = measured
+    ? ratio! < 0.85
+      ? "4 / 5"
+      : ratio! > 1.85
+        ? "16 / 9"
+        : `${measured.width} / ${measured.height}`
+    : undefined;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -58,29 +72,41 @@ export default function ProductDetailPage({
         Back to shop
       </Link>
       <div className="mt-6 grid gap-8 md:grid-cols-2 md:items-start lg:gap-12">
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-sm sm:aspect-[5/4] md:sticky md:top-24">
+        <div
+          style={frameAspect ? { aspectRatio: frameAspect } : undefined}
+          className={`relative w-full overflow-hidden rounded-3xl border border-line shadow-sm md:sticky md:top-24 ${
+            frameAspect ? "" : "aspect-[4/3]"
+          } ${
+            isExtreme
+              ? "bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f6f7f9_72%)]"
+              : "bg-mist"
+          }`}
+        >
           <Image
             src={product.image}
             alt={product.name}
             fill
             sizes="(min-width: 1024px) 540px, (min-width: 768px) 46vw, 100vw"
             className={
-              isPortrait
-                ? "object-contain p-4"
+              isExtreme
+                ? "object-contain p-5 drop-shadow-[0_14px_24px_rgba(28,39,51,0.12)] sm:p-8"
                 : "object-cover object-center"
             }
             onLoad={(e) => {
               const img = e.currentTarget;
-              if (
-                img.naturalWidth &&
-                img.naturalHeight &&
-                img.naturalHeight > img.naturalWidth * 1.05
-              ) {
-                setPortraitSrc(product.image);
+              if (img.naturalWidth && img.naturalHeight) {
+                setImageSize({
+                  src: product.image,
+                  width: img.naturalWidth,
+                  height: img.naturalHeight,
+                });
               }
             }}
             priority
           />
+          <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-slate shadow-sm ring-1 ring-line backdrop-blur">
+            {product.category}
+          </span>
         </div>
         <div>
           {product.badge && (

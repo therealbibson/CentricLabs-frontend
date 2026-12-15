@@ -203,7 +203,12 @@ function CheckoutContent() {
       );
       clear();
       if (paymentMethod === "Bank transfer") {
-        router.push(`/checkout/bank-transfer?order=${order.id}`);
+        if (order.accessToken) {
+          localStorage.setItem(`centriclabs-order-token:${order.id}`, order.accessToken);
+        }
+        router.push(
+          `/checkout/bank-transfer?order=${encodeURIComponent(order.id)}${order.accessToken ? `&token=${encodeURIComponent(order.accessToken)}` : ""}`,
+        );
         return;
       }
       setOrderId(order.id);

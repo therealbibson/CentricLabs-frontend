@@ -25,6 +25,11 @@ import {
 function BankTransferContent() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("order") ?? "";
+  const orderToken =
+    searchParams.get("token") ??
+    (typeof window !== "undefined" && orderId
+      ? localStorage.getItem(`centriclabs-order-token:${orderId}`) ?? undefined
+      : undefined);
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -42,7 +47,7 @@ function BankTransferContent() {
       setLoading(false);
       return;
     }
-    void fetchOrder(orderId)
+    void fetchOrder(orderId, orderToken)
       .then((o) => {
         setOrder(o);
         setTransferClaimed(Boolean(o.transferClaimedAt));
@@ -54,7 +59,7 @@ function BankTransferContent() {
     void fetchPublicConfig()
       .then(setConfig)
       .catch(() => setConfig(null));
-  }, [orderId]);
+  }, [orderId, orderToken]);
 
   function copy(text: string, label: string) {
     void navigator.clipboard
@@ -73,6 +78,7 @@ function BankTransferContent() {
         order.id,
         { reference: transferRef.trim() || undefined },
         getCustomerToken() ?? undefined,
+        orderToken,
       );
       setTransferClaimed(true);
       toast.success("Transfer noted — we will confirm it once it arrives.");

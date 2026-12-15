@@ -34,6 +34,8 @@ export interface OrderResponse {
   transferReference?: string;
   status?: string;
   createdAt: string;
+  // Returned only once at order creation; lets a guest reopen/claim.
+  accessToken?: string;
 }
 
 export interface ContactSettings {
@@ -111,15 +113,20 @@ export async function claimTransfer(
   orderId: string,
   body: { reference?: string },
   token?: string,
+  orderToken?: string,
 ): Promise<OrderResponse> {
-  const res = await fetch(`${API_URL}/api/orders/${orderId}/claim-transfer`, {
+  const res = await fetch(
+    `${API_URL}/api/orders/${encodeURIComponent(orderId)}/claim-transfer`,
+    {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(orderToken ? { "X-Order-Token": orderToken } : {}),
     },
     body: JSON.stringify(body),
-  });
+    },
+  );
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error ?? "Could not record the transfer");
@@ -162,7 +169,7 @@ export async function initializePayment(
   },
   token?: string,
 ): Promise<PaymentInitResponse> {
-  const res = await fetch(`${API_URL}/api/payments/${provider}/initialize`, {
+  const res = await fetch(`${API_URL}/api/payments/${encodeURIComponent(provider)}/initialize`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -184,7 +191,7 @@ export async function verifyPayment(
   provider: PaymentProvider,
   body: { reference: string; transaction_id?: string },
 ): Promise<PaymentVerifyResponse> {
-  const res = await fetch(`${API_URL}/api/payments/${provider}/verify`, {
+  const res = await fetch(`${API_URL}/api/payments/${encodeURIComponent(provider)}/verify`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -251,7 +258,7 @@ export async function fetchProduct(
   id: string,
 ): Promise<Product | undefined> {
   try {
-    const res = await fetchWithRetry(`${API_URL}/api/products/${id}`, {
+    const res = await fetchWithRetry(`${API_URL}/api/products/${encodeURIComponent(id)}`, {
       cache: "no-store",
     });
     // A 404 means the product was removed from the catalogue — do NOT

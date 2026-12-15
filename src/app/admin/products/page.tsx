@@ -100,6 +100,46 @@ function compressImageFile(file: File): Promise<string> {
  });
 }
 
+function InlineNumberInput({
+ value,
+ integer = false,
+ className,
+ ariaLabel,
+ onSave,
+ onInvalid,
+}: {
+ value: number;
+ integer?: boolean;
+ className: string;
+ ariaLabel: string;
+ onSave: (value: number) => void;
+ onInvalid: () => void;
+}) {
+ const [text, setText] = useState(String(value));
+ useEffect(() => setText(String(value)), [value]);
+ return (
+ <input
+ type="number"
+ min={0}
+ step={integer ? 1 : "any"}
+ value={text}
+ onChange={(e) => setText(e.target.value)}
+ onBlur={() => {
+ const trimmed = text.trim();
+ const next = Number(trimmed);
+ if (!trimmed || !Number.isFinite(next) || next < 0 || (integer && !Number.isInteger(next))) {
+ setText(String(value));
+ onInvalid();
+ return;
+ }
+ if (next !== value) onSave(next);
+ }}
+ className={className}
+ aria-label={ariaLabel}
+ />
+ );
+}
+
 export default function AdminProductsPage() {
  const [products, setProducts] = useState<Product[]>([]);
  const [categories, setCategories] = useState<string[]>([]);
@@ -624,10 +664,10 @@ export default function AdminProductsPage() {
  </div>
  <div className="mt-4 grid grid-cols-2 gap-3">
  <label className="text-sm font-semibold">Price (₦)
- <input type="number" min={0} defaultValue={p.price} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.price) void quickSave(p, { price: v }); }} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10" aria-label={`Price for ${p.name}`} />
+ <InlineNumberInput value={p.price} onSave={(v) => void quickSave(p, { price: v })} onInvalid={() => setError("Enter a valid price of ₦0 or more — the old price was kept.")} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10" ariaLabel={`Price for ${p.name}`} />
  </label>
  <label className="text-sm font-semibold">Stock
- <input type="number" min={0} defaultValue={p.stock} onBlur={(e) => { const v = Number(e.target.value); if (v !== p.stock) void quickSave(p, { stock: v }); }} className={`mt-1 w-full rounded-lg border bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 ${p.stock <= 5 ? "border-copper font-extrabold" : "border-line"}`} aria-label={`Stock for ${p.name}`} />
+ <InlineNumberInput value={p.stock} integer onSave={(v) => void quickSave(p, { stock: v })} onInvalid={() => setError("Enter a valid whole-number stock of 0 or more — the old stock was kept.")} className={`mt-1 w-full rounded-lg border bg-surface px-3 py-3 text-base outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 ${p.stock <= 5 ? "border-copper font-extrabold" : "border-line"}`} ariaLabel={`Stock for ${p.name}`} />
  </label>
  </div>
  {p.oldPrice ? <p className="mt-2 text-xs text-slate">Old price: {formatNGN(p.oldPrice)}</p> : null}
@@ -666,35 +706,13 @@ export default function AdminProductsPage() {
  <td className="px-4 py-3 font-semibold">{p.name}</td>
  <td className="px-4 py-3">{p.category}</td>
  <td className="px-4 py-3">
- <input
- type="number"
- min={0}
- defaultValue={p.price}
- onBlur={(e) => {
- const v = Number(e.target.value);
- if (v !== p.price) void quickSave(p, { price: v });
- }}
- className="w-28 rounded-lg border border-line bg-surface px-2 py-1 outline-none focus:border-ink focus:ring-2 focus:ring-ink/10"
- aria-label={`Price for ${p.name}`}
- />
+ <InlineNumberInput value={p.price} onSave={(v) => void quickSave(p, { price: v })} onInvalid={() => setError("Enter a valid price of ₦0 or more — the old price was kept.")} className="w-28 rounded-lg border border-line bg-surface px-2 py-1 outline-none focus:border-ink focus:ring-2 focus:ring-ink/10" ariaLabel={`Price for ${p.name}`} />
  <span className="ml-1 text-xs text-slate">
  {p.oldPrice ? `was ${formatNGN(p.oldPrice)}` : ""}
  </span>
  </td>
  <td className="px-4 py-3">
- <input
- type="number"
- min={0}
- defaultValue={p.stock}
- onBlur={(e) => {
- const v = Number(e.target.value);
- if (v !== p.stock) void quickSave(p, { stock: v });
- }}
- className={`w-20 rounded-lg border px-2 py-1 outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 ${
- p.stock <= 5 ? "border-copper bg-surface font-extrabold" : "border-line bg-surface"
- }`}
- aria-label={`Stock for ${p.name}`}
- />
+ <InlineNumberInput value={p.stock} integer onSave={(v) => void quickSave(p, { stock: v })} onInvalid={() => setError("Enter a valid whole-number stock of 0 or more — the old stock was kept.")} className={`w-20 rounded-lg border px-2 py-1 outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 ${p.stock <= 5 ? "border-copper bg-surface font-extrabold" : "border-line bg-surface"}`} ariaLabel={`Stock for ${p.name}`} />
  </td>
  <td className="px-4 py-3">
  <div className="flex flex-wrap items-center gap-3">

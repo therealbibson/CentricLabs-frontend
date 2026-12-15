@@ -40,6 +40,9 @@ export default function ProductDetailPage({
     );
   }
 
+  const isDigital =
+    product.category === "Software" || product.badge === "Digital Delivery";
+
   const handleAdd = () => {
     add(product, qty);
     setAdded(true);
@@ -94,15 +97,21 @@ export default function ProductDetailPage({
           </p>
           <p className="mt-3 border-t border-line pt-3 text-xs text-slate">
             <span aria-hidden="true" className="font-bold text-copper">✓</span>{" "}
-            Tested · 1-year warranty
+            {isDigital ? "Delivered digitally" : "Tested · 1-year warranty"}
           </p>
 
           {/* Specs — clean hairline rows. */}
           <dl className="mt-6 divide-y divide-line border-y border-line">
             {[
-              ["Condition", "Tested"],
-              ["Warranty", "1 year"],
-              ["Delivery", "Lagos + nationwide"],
+              isDigital
+                ? ["Delivery", "Digital delivery"]
+                : ["Condition", "Tested"],
+              isDigital
+                ? ["Format", "Digital"]
+                : ["Warranty", "1 year"],
+              isDigital
+                ? ["Support", "Contact Centric Labs"]
+                : ["Delivery", "Lagos + nationwide"],
             ].map(([term, value]) => (
               <div key={term} className="flex items-center justify-between py-3">
                 <dt className="text-sm text-slate">{term}</dt>

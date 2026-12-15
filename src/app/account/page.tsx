@@ -173,7 +173,7 @@ function AccountContent() {
 
   const unread = notes.filter((n) => !n.read).length;
   const totalSpent = orders
-    .filter((o) => o.status !== "cancelled")
+    .filter((o) => o.status !== "cancelled" && o.paymentStatus === "paid")
     .reduce((s, o) => s + o.total, 0);
   const paidCount = orders.filter((o) => o.paymentStatus === "paid").length;
   const isAdmin =
@@ -510,7 +510,7 @@ function AccountContent() {
                         o.paymentStatus !== "paid" &&
                         o.status !== "cancelled" && (
                           <Link
-                            href={`/checkout/bank-transfer?order=${o.id}`}
+                            href={`/checkout/bank-transfer?order=${encodeURIComponent(o.id)}`}
                             className="mt-3 inline-block rounded-full border border-copper px-4 py-2 text-sm font-semibold text-copper transition hover:bg-copper/10"
                           >
                             Complete payment

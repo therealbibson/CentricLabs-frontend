@@ -55,15 +55,18 @@ export default function ProductDetailPage({
         Back to shop
       </Link>
       <div className="mt-6 grid gap-10 md:grid-cols-2">
-        <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-line bg-mist p-4 shadow-sm sm:p-6">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-[radial-gradient(circle_at_50%_35%,#ffffff_0%,#f6f7f9_72%)] shadow-sm md:aspect-square">
           <Image
             src={product.image}
             alt={product.name}
             width={1200}
             height={1200}
-            className="h-auto max-h-[720px] w-full object-contain"
+            className="absolute inset-0 h-full w-full object-contain p-5 drop-shadow-[0_18px_28px_rgba(28,39,51,0.14)] sm:p-8 lg:p-10"
             priority
           />
+          <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-slate shadow-sm ring-1 ring-line backdrop-blur">
+            {product.category}
+          </span>
         </div>
         <div>
           {product.badge && (

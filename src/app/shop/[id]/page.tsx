@@ -22,10 +22,25 @@ export default function ProductDetailPage({
     width: number;
     height: number;
   } | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     void fetchProduct(id).then((p) => setProduct(p ?? null));
   }, [id]);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [previewOpen]);
 
   if (product === undefined) {
     return <p className="mx-auto max-w-6xl p-10 text-slate">Loading product…</p>;
@@ -72,9 +87,12 @@ export default function ProductDetailPage({
         Back to shop
       </Link>
       <div className="mt-6 grid gap-8 md:grid-cols-2 md:items-start lg:gap-12">
-        <div
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          aria-label={`Preview ${product.name} image`}
           style={frameAspect ? { aspectRatio: frameAspect } : undefined}
-          className={`relative w-full overflow-hidden rounded-3xl border border-line shadow-sm md:sticky md:top-24 ${
+          className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-3xl border border-line text-left shadow-sm transition-shadow duration-500 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper focus-visible:ring-offset-2 md:sticky md:top-24 ${
             frameAspect ? "" : "aspect-[4/3]"
           } ${
             isExtreme
@@ -87,11 +105,11 @@ export default function ProductDetailPage({
             alt={product.name}
             fill
             sizes="(min-width: 1024px) 540px, (min-width: 768px) 46vw, 100vw"
-            className={
+            className={`transition-transform duration-700 ease-out will-change-transform group-hover:scale-[1.06] group-hover:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none ${
               isExtreme
                 ? "object-contain p-5 drop-shadow-[0_14px_24px_rgba(28,39,51,0.12)] sm:p-8"
                 : "object-cover object-center"
-            }
+            }`}
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth && img.naturalHeight) {
@@ -107,7 +125,10 @@ export default function ProductDetailPage({
           <span className="absolute bottom-4 left-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-semibold text-slate shadow-sm ring-1 ring-line backdrop-blur">
             {product.category}
           </span>
-        </div>
+          <span className="absolute bottom-4 right-4 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white opacity-90 shadow-sm backdrop-blur transition duration-300 group-hover:opacity-100">
+            Tap to preview
+          </span>
+        </button>
         <div>
           {product.badge && (
             <span className="inline-block rounded-full bg-mist px-3 py-1 text-xs font-semibold text-ink ring-1 ring-line">
@@ -203,6 +224,41 @@ export default function ProductDetailPage({
           </div>
         </div>
       </div>
+
+      {previewOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} image preview`}
+          className="fixed inset-0 z-[100] flex animate-fade-in items-center justify-center bg-ink/95 p-4 backdrop-blur-sm sm:p-8"
+          onClick={() => setPreviewOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(false)}
+            aria-label="Close image preview"
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl font-light text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            ×
+          </button>
+          <figure
+            className="relative h-full w-full max-w-6xl animate-pop"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Image
+              src={product.image}
+              alt={product.name}
+              fill
+              sizes="100vw"
+              className="object-contain drop-shadow-[0_24px_48px_rgba(0,0,0,0.35)]"
+              priority
+            />
+            <figcaption className="absolute bottom-0 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-black/55 px-4 py-2 text-sm font-semibold text-white backdrop-blur">
+              {product.name}
+            </figcaption>
+          </figure>
+        </div>
+      )}
     </div>
   );
 }

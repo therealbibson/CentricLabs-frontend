@@ -78,6 +78,12 @@ export const DEFAULT_BANK_SETTINGS: BankSettings = {
   accountName: "",
 };
 
+export interface HeroSettings {
+  imageUrl: string;
+}
+
+export const DEFAULT_HERO_SETTINGS: HeroSettings = { imageUrl: "" };
+
 export interface PublicConfig {
   bank: {
     name: string;
@@ -88,6 +94,7 @@ export interface PublicConfig {
   payments: { paystack: boolean; flutterwave: boolean };
   notifications: { email: boolean };
   contact?: ContactSettings;
+  hero?: HeroSettings;
 }
 
 // Public store configuration — the bank account a transfer goes to and

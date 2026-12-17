@@ -8,6 +8,7 @@ import ProductCard from "@/components/ProductCard";
 import {
   fetchCategories,
   fetchProducts,
+  fetchPublicConfig,
   fetchServices,
   formatNGN,
   type Product,
@@ -20,11 +21,15 @@ export default function Home() {
   const [categories, setCategories] = useState<string[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [search, setSearch] = useState("");
+  const [heroImage, setHeroImage] = useState("");
 
   useEffect(() => {
     void fetchProducts().then(setProducts);
     void fetchCategories().then(setCategories);
     void fetchServices().then(setServices);
+    void fetchPublicConfig()
+      .then((config) => setHeroImage(config.hero?.imageUrl ?? ""))
+      .catch(() => setHeroImage(""));
   }, []);
 
   const featured = products.filter((p) => p.badge).slice(0, 4);
@@ -41,7 +46,7 @@ export default function Home() {
 
   return (
     <div>
-      {/* Hero — a calm white panel: copy and search left, one product right. */}
+      {/* Hero — a calm white panel: copy and search left, storefront image right with featured product overlaid. */}
       <section className="px-4 pt-6 sm:px-6">
         <div className="mx-auto grid max-w-6xl animate-fade-up gap-10 rounded-3xl border border-line bg-surface px-6 py-12 shadow-sm sm:px-10 lg:grid-cols-12 lg:px-14 lg:py-16">
           <div className="lg:col-span-7">
@@ -93,36 +98,53 @@ export default function Home() {
             </form>
           </div>
 
-          {heroProduct && (
-            <div className="lg:col-span-5">
-              <Link
-                href={`/shop/${heroProduct.id}`}
-                className="block rounded-2xl bg-mist p-4"
-              >
-                <Image
-                  src={heroProduct.image}
-                  alt={heroProduct.name}
-                  width={800}
-                  height={600}
-                  className="aspect-[4/3] w-full rounded-xl object-cover"
-                  priority
-                />
-                <span className="flex items-center justify-between gap-3 px-1 pt-4">
-                  <span>
-                    <span className="block text-xs text-slate">
-                      {heroProduct.category}
+          <div className="lg:col-span-5">
+            <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-mist shadow-sm lg:aspect-auto lg:h-full lg:min-h-[430px]">
+              <Image
+                src={heroImage || "/centric-labs-signboard.svg"}
+                alt="Centric Labs storefront"
+                fill
+                sizes="(min-width: 1024px) 460px, 100vw"
+                className={`transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none ${
+                  heroImage ? "object-cover" : "object-contain"
+                }`}
+                priority
+              />
+              <span className="absolute left-4 top-4 rounded-full bg-surface/90 px-3 py-1 text-xs font-bold text-ink shadow-sm ring-1 ring-line backdrop-blur">
+                Centric Labs
+              </span>
+              {heroProduct && (
+                <Link
+                  href={`/shop/${encodeURIComponent(heroProduct.id)}`}
+                  className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-2xl bg-surface/95 p-3 shadow-lg ring-1 ring-line backdrop-blur transition hover:bg-surface sm:inset-x-4 sm:bottom-4"
+                >
+                  <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-mist sm:h-16 sm:w-16">
+                    <Image
+                      src={heroProduct.image}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-bold uppercase tracking-wide text-copper">
+                      Featured product
                     </span>
-                    <span className="mt-0.5 block font-display text-lg font-bold leading-snug">
+                    <span className="block truncate font-display text-base font-bold leading-snug sm:text-lg">
                       {heroProduct.name}
                     </span>
+                    <span className="block text-sm font-extrabold">
+                      {formatNGN(heroProduct.price)}
+                    </span>
                   </span>
-                  <span className="shrink-0 font-display text-xl font-extrabold">
-                    {formatNGN(heroProduct.price)}
+                  <span className="shrink-0 rounded-full bg-copper px-3 py-2 text-xs font-bold text-white sm:text-sm">
+                    View →
                   </span>
-                </span>
-              </Link>
+                </Link>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </section>
 

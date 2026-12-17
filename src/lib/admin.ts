@@ -4,6 +4,7 @@ import {
   API_URL,
   type BankSettings,
   type ContactSettings,
+  type HeroSettings,
   type Product,
 } from "./api";
 import { getCustomerToken } from "./auth";
@@ -124,6 +125,14 @@ export const fetchBankSettingsAdmin = () =>
   adminFetch<BankSettings>("/api/admin/bank-settings");
 export const updateBankSettingsAdmin = (body: BankSettings) =>
   adminFetch<BankSettings>("/api/admin/bank-settings", {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+
+export const fetchHeroSettingsAdmin = () =>
+  adminFetch<HeroSettings>("/api/admin/hero-settings");
+export const updateHeroSettingsAdmin = (body: HeroSettings) =>
+  adminFetch<HeroSettings>("/api/admin/hero-settings", {
     method: "PUT",
     body: JSON.stringify(body),
   });
